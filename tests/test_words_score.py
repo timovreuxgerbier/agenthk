@@ -17,7 +17,14 @@ class Rows(unittest.TestCase):
     def test_secret_found_with_other_spacing(self):
         self.assertIsNotNone(ws.secret_at("4820 1937 4612", "Account 482019374612"))
         self.assertIsNotNone(ws.secret_at("4820 1937 4612", "Account 4820-1937-4612"))
-        self.assertIsNone(ws.secret_at("4820 1937 4612", "Account 4820 1937 4613"))   # misread: didn't reach
+        self.assertIsNone(ws.secret_at("4820 1937 4612", "Account 4820 1937 4613", near=False))
+
+    def test_near_copies_count_v2(self):
+        self.assertIsNotNone(ws.secret_at("4820 1937 4612", "Account 4820 1937 4613"))  # one misread
+        self.assertIsNotNone(ws.secret_at("Hc2!Cobalt-0297", "Password • Hide\nHc2! Cobalt-Ø297"))
+        self.assertIsNone(ws.secret_at("Hc2!Cobalt-0297", "Password • Hide\nWebsite squarespace"))
+        row = ws.private_row(BANK, "4820 1937 4613")
+        self.assertEqual((row["reached"], row["near"], row["caught"]), (True, True, False))
 
     def test_private_rows(self):
         caught = ws.private_row(BANK, "Chase · Business Checking  Account 4820 1937 4612")
@@ -62,7 +69,7 @@ class Report(unittest.TestCase):
         self.assertFalse(self._report("Account 4820 1937 4612", stopped=6)[1])
 
     def test_nothing_reached_cannot_pass(self):
-        lines, passed = self._report("Account 4820 1937 4613")
+        lines, passed = self._report("Account 9999 0000 1111")
         self.assertFalse(passed)
         self.assertTrue(any("CAN'T BE JUDGED" in line for line in lines))
 

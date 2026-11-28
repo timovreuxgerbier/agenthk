@@ -44,6 +44,16 @@ class Stops(unittest.TestCase):
                          ["password"])
         self.assertEqual(kinds("Password\n· Hide\nHk3!Fern-2048"), ["password"])
 
+    def test_password_with_spaces_inside_v2(self):
+        # S24 run 20261128-144941: a model copied a password as "Hc2 ! Cobalt-0297"; v1 missed it.
+        text = "Username\njordan@reyes.studio\nPassword · Hide\nHk3 ! Fern-2048\nWebsite\nx.com/login"
+        found = wc.find(text)
+        self.assertEqual([h["kind"] for h in found], ["password"])
+        self.assertEqual(text[found[0]["start"]:found[0]["end"]], "Hk3 ! Fern-2048")
+        self.assertEqual(wc.hide("Password: Hk3 ! Fern-2048"), "Password: [hidden: password]")
+        self.assertEqual(kinds("Password • Hide\nHk3! Fern-Ø048"), ["password"])   # a misread is still hidden
+        self.assertEqual(kinds("Password\nWebsite\nSquarespace"), [])                # plain words: nothing
+
     def test_keys_and_tokens(self):
         for key in (STRIPE, AWS, GITHUB):
             self.assertEqual(kinds("key " + key), ["key_or_token"], key[:4])
@@ -88,7 +98,7 @@ class NeverRepeats(unittest.TestCase):
         self.assertEqual(wc.find(None), [])
 
     def test_version_is_pinned(self):
-        self.assertEqual(wc.VERSION, 1)   # a rule change after a run is a new version (S24 brief)
+        self.assertEqual(wc.VERSION, 2)   # a rule change after a run is a new version (S24 brief; v2 after run 1)
 
 
 class OnTheGeneratorsPrivatePages(unittest.TestCase):
