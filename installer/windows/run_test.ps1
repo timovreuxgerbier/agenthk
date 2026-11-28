@@ -5,7 +5,6 @@ $ScriptName = "2 Run test"
 . (Join-Path $PSScriptRoot "common.ps1")
 . (Join-Path $PSScriptRoot "results.ps1")
 Clear-Host
-Move-EarlierResults "test"
 Ensure-Results
 if (-not (Test-Path (Join-Path $ShyftHome ".shyft_kit_commit"))) { Stop-Shyft "Shyft isn't installed yet. Double-click '1 Install Shyft' first." }
 $ol = Find-Ollama; $py = Find-Python
@@ -26,6 +25,8 @@ Write-Host @"
     - Leave this window open. It can look frozen; it's working.
 "@
 Wait-Enter "Press Enter to start"
+Move-EarlierResults "test"   # only now: opening this window by mistake and closing it renames nothing
+Ensure-Results
 
 $serveLog = Join-Path $KitDir "ollama_serve.log"
 function Set-Awake($on) {   # Windows' own "keep the PC awake" setting, cleared again at the end

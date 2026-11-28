@@ -11,11 +11,21 @@ function Set-PcLine($label, $value) {
   if ((Test-Path $PcTxt) -and (Select-String -Path $PcTxt -SimpleMatch -Pattern "${label}:" -Quiet)) { return }
   Add-Content -Path $PcTxt -Value "${label}: $value"
 }
-# A new install, or a test on a PC whose results folder already holds a test: the earlier folder is kept,
-# renamed with its date, so my_pc.txt starts fresh (its lines keep their first value). Nothing is deleted.
+# The earlier results folder is kept, renamed with its date, so my_pc.txt starts fresh (its lines keep their
+# first value), only when it is really another test's: it already holds a test, or it came from another kit.
+# A second try of the same install (a stop for disk space, a dropped download) keeps writing into the SAME
+# folder, so what_happened.txt from the stop stays with the results that get sent (Sphinx, Nov 28).
+# Called only after "Press Enter", so opening a button by mistake renames nothing. Nothing is deleted.
+function Test-EarlierTest {
+  if (Test-Path (Join-Path $Out "quick_check.txt")) { return $true }
+  $pc = Join-Path $Out "my_pc.txt"
+  if (-not (Test-Path $pc)) { return $false }
+  $kit = @(Get-Content $pc | Where-Object { $_ -like "Kit: *" })
+  return ($kit.Count -gt 0 -and $kit[0] -ne "Kit: $KitVersion")
+}
 function Move-EarlierResults($why) {
   if (-not (Test-Path $Out)) { return }
-  if ($why -eq "test" -and -not (Test-Path (Join-Path $Out "quick_check.txt"))) { return }
+  if (-not (Test-EarlierTest)) { return }
   $stamp = (Get-Item $Out).LastWriteTime.ToString("yyyy-MM-dd HHmm")
   $name = "Shyft test results (earlier $stamp)"
   for ($i = 2; Test-Path (Join-Path (Split-Path $Out) $name); $i++) { $name = "Shyft test results (earlier $stamp, $i)" }
