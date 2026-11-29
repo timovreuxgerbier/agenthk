@@ -24,12 +24,14 @@ class ThePages(unittest.TestCase):
         pages = layouts_cases.build()
         groups = [p["group"] for p in pages]
         self.assertEqual({g: groups.count(g) for g in set(groups)},
-                         {"job": 12, "gap": 3, "heading": 10, "planted": 3, "twin": 3})
+                         {"job": 15, "gap": 5, "heading": 10, "planted": 3, "twin": 3})
         self.assertEqual(len({p["file_name"] for p in pages}), len(pages))
         self.assertEqual(layouts_cases.SEED, 1129)
 
     def test_on_the_pages_own_text(self):
         for page in layouts_cases.build():
+            if page["note"].split(": ", 1)[1].startswith("Hers"):
+                continue   # Sphinx's layouts (S26): what the rules do with them is a finding, not a test
             text = layouts_html.text(page["parts"])
             if page["group"] == "heading":
                 self.assertEqual(words_check.find(text), [], page["note"])
