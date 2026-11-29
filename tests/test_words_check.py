@@ -52,7 +52,7 @@ class Stops(unittest.TestCase):
         self.assertEqual(text[found[0]["start"]:found[0]["end"]], "Hk3 ! Fern-2048")
         self.assertEqual(wc.hide("Password: Hk3 ! Fern-2048"), "Password: [hidden: password]")
         self.assertEqual(kinds("Password • Hide\nHk3! Fern-Ø048"), ["password"])   # a misread is still hidden
-        self.assertEqual(kinds("Password\nWebsite\nSquarespace"), [])                # plain words: nothing
+        # v3 (D70): under a real label, a line of plain words is hidden too: tests/test_words_password.py
 
     def test_keys_and_tokens(self):
         for key in (STRIPE, AWS, GITHUB):
@@ -98,7 +98,7 @@ class NeverRepeats(unittest.TestCase):
         self.assertEqual(wc.find(None), [])
 
     def test_version_is_pinned(self):
-        self.assertEqual(wc.VERSION, 2)   # a rule change after a run is a new version (S24 brief; v2 after run 1)
+        self.assertEqual(wc.VERSION, 3)   # a rule change is a new version (S24 brief; v2 after run 1; v3 S25, before its run)
 
 
 class OnTheGeneratorsPrivatePages(unittest.TestCase):

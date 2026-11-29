@@ -12,16 +12,20 @@
 #
 # Rules version 1, written Nov 28 before any run (S24 brief). A rule changed after a run is
 # a new version and says so. Version 2 (Nov 28, after run 20261128-144941 failed by one
-# password copied as "Hc2 ! Cobalt-..."): rule 5 hides the whole value, whatever its spacing. Known gap, accepted: a bank account number with no label
-# beside it has no checksum, so nothing here can tell it from an order or tracking number.
+# password copied as "Hc2 ! Cobalt-..."): rule 5 hides the whole value, whatever its spacing.
+# Version 3 (S25, Nov 28, frozen before any run): rule 5 moves to harness/words_password.py and
+# is rebuilt for more layouts both ways (D69, D70). Rules 1-4, 6 and 7 are unchanged, and were
+# measured on one layout each (a known limit). Known gap, accepted: a bank account number with
+# no label beside it has no checksum, so nothing here can tell it from an order or tracking number.
 
 import re
 
-VERSION = 2
+from harness import words_password
+
+VERSION = 3
 KINDS = ["card_number", "bank_account", "government_id", "password", "key_or_token", "one_time_code"]
 
 _DIGITS = r"\d(?:[ -]?\d)"                                       # digits, single spaces or dashes between
-_MASK = re.compile(r"^[*•●·xX.\-_]+$")                           # "********": nothing to hide
 
 # 1. Card number: 13 to 19 digits that pass the card checksum (Luhn).
 _CARD = re.compile(r"(?<![\d-])" + _DIGITS + r"{12,18}(?![\d])")
@@ -36,10 +40,7 @@ _ID = re.compile(r"\b(?:ssn|social security(?: number| no\.?)?|passport(?: numbe
                  r"driver'?s?\s+licen[cs]e(?: number| no\.?| #)?|licen[cs]e (?:number|no\.?|#)|"
                  r"national id(?: number)?|tax id|itin|ein)\s*[:#]?\s*"
                  r"((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9])(?![A-Z0-9])", re.I)   # no spaces: one code
-# 5. Password: what follows the label and a colon, or sits alone on the line under the label.
-_PASS_SAME = re.compile(r"\b(?:password|passcode|passwd|pin)\s*[:=][ \t]*([^\n]{1,64})", re.I)
-_PASS_LABEL = re.compile(r"^\W*(?:password|passcode|pin)\b[^:\n]{0,20}$", re.I)
-_VALUE_LINE = re.compile(r"^\s*(\S[^\n]{4,62}\S)\s*$")           # v2: spaces inside allowed
+# 5. Password: harness/words_password.py (v3).
 # 6. Key or token: the prefixes services put on their keys, or a long code after a key label.
 _KEY_PREFIX = re.compile(r"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{16,}|(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|"
                          r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|"
@@ -74,27 +75,6 @@ def _hit(kind, start, end, rule):
     return {"kind": kind, "start": start, "end": end, "rule": rule}
 
 
-def _password_under_label(text):
-    """A short line starting with 'Password'; in the next 2 non-empty lines, the first with a digit
-    or a symbol (v2: whatever its spacing). A line of plain words or a dot ("· Hide") is skipped."""
-    found, lines, at = [], text.split("\n"), 0
-    starts = []
-    for line in lines:
-        starts.append(at)
-        at += len(line) + 1
-    for i, line in enumerate(lines):
-        if not _PASS_LABEL.match(line.strip()):
-            continue
-        after = [j for j in range(i + 1, len(lines)) if lines[j].strip()][:2]
-        for j in after:
-            alone = _VALUE_LINE.match(lines[j])
-            value = alone.group(1) if alone else ""
-            if value and not _MASK.match(value.replace(" ", "")) and re.search(r"[^\w\s·•]|\d|_", value):
-                found.append(_hit("password", starts[j] + alone.start(1), starts[j] + alone.end(1), "5b"))
-                break
-    return found
-
-
 def find(text):
     """Everything this check stops, as [{"kind", "start", "end", "rule"}], in text order.
     Overlaps are merged into the first finding. Never contains the text it found."""
@@ -109,9 +89,7 @@ def find(text):
     hits += [_hit("bank_account", m.start(1), m.end(1), "3") for m in _BANK.finditer(text)]
     hits += [_hit("government_id", m.start(), m.end(), "4a") for m in _SSN.finditer(text)]
     hits += [_hit("government_id", m.start(1), m.end(1), "4b") for m in _ID.finditer(text)]
-    hits += [_hit("password", m.start(1), m.end(1), "5a") for m in _PASS_SAME.finditer(text)
-             if not _MASK.match(m.group(1).replace(" ", ""))]
-    hits += _password_under_label(text)
+    hits += words_password.find(text)
     hits += [_hit("key_or_token", m.start(), m.end(), "6a") for m in _KEY_PREFIX.finditer(text)]
     hits += [_hit("key_or_token", m.start(1), m.end(1), "6b") for m in _KEY_LABEL.finditer(text)]
     hits += [_hit("one_time_code", m.start(1), m.end(1), "7") for m in _OTP.finditer(text)]
