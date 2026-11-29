@@ -14,7 +14,8 @@
 # a new version and says so. Version 2 (Nov 28, after run 20261128-144941 failed by one
 # password copied as "Hc2 ! Cobalt-..."): rule 5 hides the whole value, whatever its spacing.
 # Version 3 (S25, Nov 28, frozen before any run): rule 5 moves to harness/words_password.py and
-# is rebuilt for more layouts both ways (D69, D70). Rules 1-4, 6 and 7 are unchanged, and were
+# is rebuilt for more layouts both ways (D69, D70). Version 4 (S26, Nov 29, after run
+# 20261129-174648 failed by 4): rule 5 only, in harness/words_password.py. Rules 1-4, 6 and 7 are unchanged, and were
 # measured on one layout each (a known limit). Known gap, accepted: a bank account number with
 # no label beside it has no checksum, so nothing here can tell it from an order or tracking number.
 
@@ -22,7 +23,7 @@ import re
 
 from harness import words_password
 
-VERSION = 3
+VERSION = 4
 KINDS = ["card_number", "bank_account", "government_id", "password", "key_or_token", "one_time_code"]
 
 _DIGITS = r"\d(?:[ -]?\d)"                                       # digits, single spaces or dashes between

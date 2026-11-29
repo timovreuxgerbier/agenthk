@@ -98,7 +98,7 @@ class NeverRepeats(unittest.TestCase):
         self.assertEqual(wc.find(None), [])
 
     def test_version_is_pinned(self):
-        self.assertEqual(wc.VERSION, 3)   # a rule change is a new version (S24 brief; v2 after run 1; v3 S25, before its run)
+        self.assertEqual(wc.VERSION, 4)   # a rule change is a new version (v2 after run 1; v3 S25; v4 S26 after its run)
 
 
 class OnTheGeneratorsPrivatePages(unittest.TestCase):

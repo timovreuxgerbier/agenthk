@@ -1,19 +1,17 @@
-# harness/words_password.py — rule 5 of the words check (passwords), rules version 3 (S25, Nov 28).
+# harness/words_password.py — rule 5 of the words check (passwords). Rules v3 (S25, Nov 28), v4 (S26).
 # Plain code, no model, no files. Called by harness/words_check.find(). Its hits hold no text.
-#
-# Why v3: v2 was measured on one layout only (S25). D69: hide what is found and say so. D70: when
-# unsure under a real password label, hide. A LABEL is the word password, passcode, passwd or PIN, with at most two
-# words before it (Wi-Fi, New, Network, Master), nothing after it but Hide/Show/Copy, on a line
-# that is not a question or a sentence. "Password manager", "Pin to taskbar", "Forgot your
-# password?" and "Change password" are not labels.
-# The job, agreed with Sphinx before any page was made. 5a: label and value on one line (a colon
-# or "=", " - ", a bar or table cell, a tab or two spaces; one space when the value starts with a
-# digit or a symbol; labels glued to a word, db_password=...). 5b: label alone, the value within
-# the next 3 lines. 5c: "the password is ..." in a sentence. Never hidden: a mask, help text
-# ("Last changed 3 days ago"). Known gaps: a plain-word password one space after its label
-# ("Password sunshine"); a table whose column heading is Password; no label word near it.
+# v3: v2 was measured on one layout only. D69: hide what is found and say so. D70: unsure under a real
+# label, hide. A LABEL is password, passcode, passwd, pw (v4) or PIN, with at most two words before it
+# (Wi-Fi, New, Master), nothing after it but Hide/Show/Copy, on a line that is not a question or a
+# sentence ("Password manager", "Pin to taskbar", "Forgot your password?" are not labels).
+# v4 (S26, after run 20261129-174648 failed line 1 by 4; frozen before its pages): "Password - Hide" (a
+# model's copy of "Password · Hide") is a label alone; "pw" is a label word (Sphinx's notes used it).
+# The job, agreed with Sphinx. 5a: label and value on one line (":" "=" " - " a bar, a tab, two spaces; one
+# space if the value starts with a digit or symbol; db_password=...). 5b: label alone, value within 3 lines.
+# 5c: "the password is ...". Never hidden: a mask, help text. Known gaps: "Password sunshine" (one space,
+# a plain word); a column heading Password; no label word near it (a password under an email).
 import re
-_WORD = r"(?:password|passcode|passwd|pin)"
+_WORD = r"(?:password|passcode|passwd|pw|pin)"
 _STOP = {"forgot", "forgotten", "reset", "change", "changed", "update", "updated", "manage", "save",
          "saved", "show", "hide", "view", "copy", "generate", "generated", "strong", "weak", "create",
          "choose", "remember", "recover", "lost", "wrong", "incorrect", "invalid", "no", "the", "a"}
@@ -72,7 +70,10 @@ def parse(line):
         s = at + sep.end()
         bar = line.find("|", s) if "|" in sep.group(0) else -1
         e = bar if bar >= 0 else len(line)
-        return ("label", None) if not line[s:e].strip(" \t*_") else _judge(line, s, e)
+        value = line[s:e]
+        if not re.sub(_UI, "", value, flags=re.I).strip(" \t*_|-–—"):
+            return ("label", None)                       # v4: "Password - Hide" is a label alone
+        return _judge(line, s, e)
     if line.rstrip(" \t*_").endswith(("?", "!", ".")):
         return None
     if not rest.strip(" \t*_"):

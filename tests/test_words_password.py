@@ -1,4 +1,4 @@
-# tests/test_words_password.py — S25: rule 5 (passwords), rules version 3, both ways.
+# tests/test_words_password.py — S25/S26: rule 5 (passwords), rules version 4, both ways.
 # Hides: every layout on the job list agreed with Sphinx (5a same line, 5b under a label, 5c in a
 # sentence). Hides nothing: headings and sentences that only mention password or PIN (bar line 3).
 # D70: under a real label, a line of plain words is hidden too (the accepted cost).
@@ -102,3 +102,19 @@ class NeverRepeats(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Version4(unittest.TestCase):
+    """S26: the run-20261129-174648 miss, and "pw" (Sphinx's notes)."""
+    def test_label_then_only_hide_or_show(self):
+        for label in ("Password - Hide", "Password – Show", "Password | Copy", "Password: Hide", "Password - Hide 👁"):
+            self.assertEqual(hidden(label + "\n" + PW + "\nWebsite"), [PW], label)
+
+    def test_pw(self):
+        for text in ("pw: " + PW, "PW = " + PW, "netflix pw: " + PW, "pw\n" + PW, "the pw is " + PW):
+            self.assertEqual(hidden(text), [PW], text)
+
+    def test_still_nothing(self):
+        for text in ("Password - Hide\n••••••••", "Password - Show\nMust be at least 8 characters",
+                     "pwd: " + PW, "Forgot pw?", "PWA install banner"):
+            self.assertEqual(hidden(text), [], text)
