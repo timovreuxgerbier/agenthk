@@ -53,7 +53,9 @@ def copy(model, page):
 
 
 def save(run, rows):
-    lines, _ = layouts_score.report(run, rows)
+    about = PAGES / "about.txt"   # S26: which page set (made by dev/make_layouts.py)
+    lines, _ = layouts_score.report(run, rows, about.read_text(encoding="utf-8").strip() if about.is_file()
+                                    else "dev/layouts_cases.py, seed 1129")
     target = GOLDEN / ("words_layouts_report_" + run + ".txt")
     if target.exists():
         target = GOLDEN / ("words_layouts_report_" + run + "_" + time.strftime("%H%M%S") + ".txt")

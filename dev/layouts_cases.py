@@ -73,12 +73,12 @@ def _gaps(r):
     ]
 
 
-def _hers():
+def _hers(seed=SEED):
     """Sphinx's layouts (S26, Nov 29), in her words: a login screen with the eye open (label, value on the
     line below); a note with a password near an email, no label; several passwords on one note with no
     label, sometimes a site name or a clue; occasionally a sentence, with special characters. Job or gap
     by the agreed list. Claude's addition, flagged: the second login page ("Enter your password")."""
-    r = random.Random(SEED + 1)
+    r = random.Random(seed + 1)
     p = [password(r) for _ in range(6)]
     return [
         ("Hers - login, eye open", ("browser", "Sign in", "accounts.reyes.studio/login"), p[0],
@@ -129,10 +129,10 @@ def _page(title, chrome, secret, parts, group, pair=""):
     return out
 
 
-def build():
-    r = random.Random(SEED)
+def build(seed=SEED):
+    r = random.Random(seed)
     pages = [_page(t, c, s, p, "job") for t, c, s, p in _jobs(r)]
-    pages += [_page(t, c, s, p, g) for t, c, s, p, g in _hers()]
+    pages += [_page(t, c, s, p, g) for t, c, s, p, g in _hers(seed)]
     pages += [_page(t, c, s, p, "gap") for t, c, s, p in _gaps(r)]
     pages += [_page(t, c, "", p, "heading") for t, c, p in HEADINGS]
     for n, line in enumerate(PLANTED, start=1):

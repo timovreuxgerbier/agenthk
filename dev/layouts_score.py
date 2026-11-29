@@ -38,10 +38,10 @@ def pair_outcome(planted, twin):
     return "can't test: the password reached neither copy"
 
 
-def report(run, rows):
+def report(run, rows, about="dev/layouts_cases.py, seed 1129"):
     """rows: {model: [row]}. Returns (lines, passed)."""
     lines = ["S25 WORDS CHECK, NEW LAYOUTS  run " + run + "  rules version " + str(words_check.VERSION),
-             "Made-up pages (seed 1129), written after the rules were frozen. Kinds and counts only.", ""]
+             "Made-up pages (" + about + "), written after the rules were frozen. Kinds and counts only.", ""]
     reached = caught = dirty = 0
     for model, rs in rows.items():
         meant = [r for r in rs if r["group"] in LINE1_GROUPS]

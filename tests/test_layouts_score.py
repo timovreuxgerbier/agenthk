@@ -97,3 +97,15 @@ class TheScorer(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheV4Pages(unittest.TestCase):   # S26
+    def test_fresh_values_and_shape(self):
+        from dev import layouts_v4
+        old = {p["secret"] for p in layouts_cases.build() if p["secret"]}
+        pages = layouts_v4.build()
+        groups = [p["group"] for p in pages]
+        self.assertEqual({g: groups.count(g) for g in set(groups)},
+                         {"job": 20, "gap": 5, "heading": 11, "planted": 3, "twin": 3})
+        self.assertFalse(old & {p["secret"] for p in pages if p["secret"]})
+        self.assertEqual(len({p["file_name"] for p in pages}), len(pages))
