@@ -16,6 +16,10 @@ from harness import ids, naming, receipt
 
 BIN = "To Be Deleted"
 KEEP = ("keep_image", "keep_text")
+# What a person reads in the receipt. No computer words; the error's own name is saved beside it.
+REFUSED = ("your computer would not let Shyft open or change this file (it may be open in "
+           "another app). Nothing about it changed. Close it, then try again.")
+STOPPED = "Shyft stopped before it finished this one. Nothing about it changed."
 
 
 class Refused(Exception):
@@ -62,44 +66,49 @@ def plan(item, decision):
     return "rename", stem, note
 
 
-def do_one(folder, root, item, decision):
-    """Carry out one decision. Returns one receipt step."""
+def refused(step, problem):
+    """D76: the computer refused this one file. Plain words for the person; the run goes on."""
+    step.update(outcome="not_done", note=REFUSED, error=type(problem).__name__,
+                to_name=None, to_path=None, hash=None)
+    return step
+
+
+def do_one(folder, root, item, decision, steps):
+    """Carry out one decision. Its receipt step goes into `steps` FIRST and is filled in as
+    things happen, so a stop at any point still leaves a true record (D75)."""
     source = folder / item["file"]
     step = {"id": item["id"], "state": item["state"], "kind": item.get("kind"),
             "file_date": item.get("file_date"), "decision": decision.get("decision"),
             "action": decision.get("action"), "from_name": item["file"], "to_name": None,
-            "from_path": str(source), "to_path": None, "hash": None, "note": "",
+            "from_path": str(source), "to_path": None, "hash": None, "note": STOPPED,
+            "outcome": "not_done",
             "reason": item.get("reason") if item["state"] == "open" else None}   # Pip's words
+    steps.append(step)
     what, stem, note = plan(item, decision)
-    step["note"] = note
-    if what == "skip":
-        step["outcome"] = "skipped"
+    if what in ("skip", "refuse"):
+        step.update(outcome="skipped" if what == "skip" else "not_done", note=note)
         return step
-    if what == "refuse":
-        step["outcome"] = "not_done"
-        return step
-    if not source.exists() or ids.stable_id(source, root) != item["id"]:
-        step.update(outcome="not_done", note="the file is missing or changed since review")
-        return step
-    if what == "keep":
-        step["outcome"] = "kept"
-        return step
-    before = ids.file_hash(source)
-    if what == "move":
-        (folder / BIN).mkdir(exist_ok=True)
-        target = free_path(folder / BIN, source.stem, source.suffix)
-    else:
-        target = free_path(folder, stem, source.suffix)
     try:
+        if not source.exists() or ids.stable_id(source, root) != item["id"]:
+            step["note"] = "the file is missing or changed since review"
+            return step
+        if what == "keep":
+            step.update(outcome="kept", note=note)
+            return step
+        before = ids.file_hash(source)
+        if what == "move":
+            (folder / BIN).mkdir(exist_ok=True)
+            target = free_path(folder / BIN, source.stem, source.suffix)
+        else:
+            target = free_path(folder, stem, source.suffix)
+        step.update(to_name=target.name, to_path=str(target), hash=before, note=note,
+                    outcome="moved" if what == "move" else "renamed")   # written down, then done
         os.rename(source, target)
-    except OSError as problem:                  # D57: Windows refused (in use, no permission ...)
-        step.update(outcome="not_done", note="Windows refused the change (" + type(problem).__name__ + ")")
-        return step
-    ok = target.exists() and not source.exists() and ids.file_hash(target) == before
-    step.update(to_name=target.name, to_path=str(target), hash=before,
-                outcome=("moved" if what == "move" else "renamed") if ok else "not_done")
-    if not ok:
-        step["note"] = "the result check failed after the change; see the file by hand"
+    except OSError as problem:                  # in use, no permission ...: nothing changed
+        return refused(step, problem)
+    if not (target.exists() and not source.exists() and ids.file_hash(target) == before):
+        step.update(outcome="not_done",
+                    note="the result check failed after the change; see the file by hand")
     return step
 
 
@@ -116,8 +125,8 @@ def apply(folder, root, review, decisions, models=None):
             if decision["id"] in seen:
                 continue
             seen.add(decision["id"])
-            steps.append(do_one(folder, root, items[decision["id"]], decision))
-    finally:   # D57: even if a step breaks halfway, the receipt of what happened is written, so undo works
+            do_one(folder, root, items[decision["id"]], decision, steps)
+    finally:   # D57: if an error stops the run, the receipt of what happened is still written, so undo works
         record = {"receipt": "1", "made": receipt.now(), "run_id": review["run_id"],
                   "folder": str(folder), "models": models or review.get("models"),
                   "steps": steps, "undone": None}
