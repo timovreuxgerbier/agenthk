@@ -90,7 +90,11 @@ def do_one(folder, root, item, decision):
         target = free_path(folder / BIN, source.stem, source.suffix)
     else:
         target = free_path(folder, stem, source.suffix)
-    os.rename(source, target)
+    try:
+        os.rename(source, target)
+    except OSError as problem:                  # D57: Windows refused (in use, no permission ...)
+        step.update(outcome="not_done", note="Windows refused the change (" + type(problem).__name__ + ")")
+        return step
     ok = target.exists() and not source.exists() and ids.file_hash(target) == before
     step.update(to_name=target.name, to_path=str(target), hash=before,
                 outcome=("moved" if what == "move" else "renamed") if ok else "not_done")
@@ -107,12 +111,15 @@ def apply(folder, root, review, decisions, models=None):
     if unknown:
         raise Refused(str(len(unknown)) + " decision(s) are for items not in this review.")
     steps, seen = [], set()
-    for decision in decisions["decisions"]:
-        if decision["id"] in seen:
-            continue
-        seen.add(decision["id"])
-        steps.append(do_one(folder, root, items[decision["id"]], decision))
-    record = {"receipt": "1", "made": receipt.now(), "run_id": review["run_id"],
-              "folder": str(folder), "models": models or review.get("models"),
-              "steps": steps, "undone": None}
-    return receipt.save(folder, record), steps
+    try:
+        for decision in decisions["decisions"]:
+            if decision["id"] in seen:
+                continue
+            seen.add(decision["id"])
+            steps.append(do_one(folder, root, items[decision["id"]], decision))
+    finally:   # D57: even if a step breaks halfway, the receipt of what happened is written, so undo works
+        record = {"receipt": "1", "made": receipt.now(), "run_id": review["run_id"],
+                  "folder": str(folder), "models": models or review.get("models"),
+                  "steps": steps, "undone": None}
+        saved = receipt.save(folder, record)
+    return saved, steps

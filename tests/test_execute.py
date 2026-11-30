@@ -91,6 +91,37 @@ class TestExecute(unittest.TestCase):
         self.assertEqual(undo.undo_last(self.folder), (None, None))   # nothing left to undo
         self.assertEqual(receipt.latest_open(self.folder), (None, None))
 
+    def test_windows_refusal_is_recorded_and_the_rest_goes_on(self):   # D57
+        from unittest import mock
+        real = execute.os.rename
+        def refuse_second(source, target):
+            if Path(source).name == "Screenshot (2).png":
+                raise PermissionError("in use")
+            return real(source, target)
+        with mock.patch.object(execute.os, "rename", side_effect=refuse_second):
+            _, steps = self.apply([decision(self.open1, "keep_image", "lisbon flight"),
+                                   decision(self.open2, "keep_image", "rent receipt")])
+        self.assertEqual([s["outcome"] for s in steps], ["renamed", "not_done"])
+        self.assertIn("Windows refused", steps[1]["note"])
+
+    def test_a_break_halfway_still_writes_the_receipt(self):   # D57
+        from unittest import mock
+        real = execute.do_one
+        calls = []
+        def break_second(*args):
+            calls.append(1)
+            if len(calls) == 2:
+                raise RuntimeError("power cut")
+            return real(*args)
+        with mock.patch.object(execute, "do_one", side_effect=break_second):
+            with self.assertRaises(RuntimeError):
+                self.apply([decision(self.open1, "keep_image", "lisbon flight"),
+                            decision(self.open2, "keep_image", "rent receipt")])
+        self.assertTrue((self.folder / "lisbon-flight.png").exists())
+        lines, _ = undo.undo_last(self.folder)           # the first rename can still be undone
+        self.assertEqual(len(lines), 1)
+        self.assertTrue((self.folder / "Screenshot (1).png").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -57,5 +57,12 @@ class TestRenameFor(unittest.TestCase):
         self.assertIsNone(naming.rename_problem(proposal, "sofa-inspo.png"))
 
 
+class DeviceNames(unittest.TestCase):   # D57
+    def test_windows_device_names_are_never_a_name(self):
+        for bad in ("NUL", "con", "Aux.png", "COM1", "lpt9", "prn"):
+            self.assertEqual(naming.clean_name(bad), "", bad)
+        self.assertEqual(naming.clean_name("con notes"), "con-notes")
+
+
 if __name__ == "__main__":
     unittest.main()
