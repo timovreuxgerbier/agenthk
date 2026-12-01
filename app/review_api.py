@@ -53,10 +53,17 @@ def hold_for_good():
     program ends, so no new Apply can start and be cut off by the exit (Sphinx, #25 review). The first
     caller takes it; later callers (Quit, then the end of main, or the window closing) don't wait again."""
     with _ending:
-        if not _held_for_good:
-            held = lock()
-            held.__enter__()   # taken and never let go: the program is ending
-            _held_for_good.append(held)
+        if _held_for_good:
+            return
+        held, taken = lock(), threading.Event()
+
+        def holder():   # a thread that only holds the lock, until the program ends: on every Python,
+            held.__enter__()   # a lock taken by a short-lived thread (one request) could end with it
+            taken.set()
+            threading.Event().wait()
+        threading.Thread(target=holder, daemon=True, name="shyft-ending").start()
+        taken.wait()   # waits here for an Apply or Undo to finish
+        _held_for_good.append(held)
 
 
 def review(read_review):

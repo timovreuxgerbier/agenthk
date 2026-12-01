@@ -13,7 +13,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from app import checks, jobs, shyft_app
+from app import checks, jobs, review_api, shyft_app
 from app.test_shyft_app import ZIPPY_ID, RICK_ID, model
 
 ZIPPY, RICK = "gemma4:e4b-it-q4_K_M", "gemma4:e2b-it-q4_K_M"
@@ -91,6 +91,10 @@ class Base(unittest.TestCase):
     cloud = True
 
     def setUp(self):
+        # Quit keeps the real lock until the program ends, and in a test run the program is every test:
+        # tests that press Quit use a pretend lock, so the team's tests after them never wait on it.
+        self.real_lock = review_api.lock
+        review_api.lock = lambda: review_api._NoLock()
         self.ollama = Ollama(list(self.tags), self.cloud)
         self.saved = checks.OLLAMA, jobs.RUN, jobs.loaded_set
         checks.OLLAMA = self.ollama.url
@@ -99,6 +103,8 @@ class Base(unittest.TestCase):
         self.stand_in("done", 0)
 
     def tearDown(self):
+        review_api.lock = self.real_lock
+        review_api._held_for_good.clear()
         jobs.stop(); wait_until_idle(); jobs._last_review["run_id"] = None
         self.ollama.stop(); self.folder.cleanup()
         checks.OLLAMA, jobs.RUN, jobs.loaded_set = self.saved
@@ -177,6 +183,18 @@ class Review(Base):   # stage 3 (Sphinx's 0.4): --review, the run id, and only t
         self.stand_in("done", 2)
         jobs.sort(); self.assertTrue(jobs.busy())
         jobs.stop(); wait_until_idle(); self.assertFalse(jobs.busy())
+
+
+class StopThenRunAgain(Base):   # found on Python 3.15: a stopped run ending late must not touch the next one
+    def test_the_old_run_never_touches_the_new_one(self):
+        self.stand_in("done", 1)
+        jobs.sort(); time.sleep(0.3); jobs.stop()
+        self.assertEqual(jobs.snapshot()["state"], "stopped")
+        self.stand_in("done", 0)
+        self.assertTrue(jobs.sort()[0])           # straight away, while the old one may still be ending
+        job = wait_until_idle()
+        self.assertEqual((job["state"], job["total"], job["done"]), ("done", 2, 2), job)
+        self.assertEqual(jobs.review_run(), "r1")
 
 
 class OnlyOurWords(Base):   # Sphinx's review of #20: a crash's last line can hold an address or Rick's words

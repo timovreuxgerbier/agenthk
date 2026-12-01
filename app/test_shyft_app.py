@@ -52,6 +52,10 @@ def model(name, id12):
 
 class Base(unittest.TestCase):
     def setUp(self):
+        # Quit keeps the real lock until the program ends, and in a test run the program is every test:
+        # tests that press Quit use a pretend lock, so the team's tests after them never wait on it.
+        self.real_lock = review_api.lock
+        review_api.lock = lambda: review_api._NoLock()
         self.ollama = FakeOllama([model("gemma4:e4b-it-q4_K_M", ZIPPY_ID), model("gemma4:e2b-it-q4_k_m", "000000000000")])
         self.old = checks.OLLAMA
         checks.OLLAMA = self.ollama.url
@@ -60,6 +64,8 @@ class Base(unittest.TestCase):
         self.base = "http://127.0.0.1:" + str(self.server.server_address[1])
 
     def tearDown(self):
+        review_api.lock = self.real_lock
+        review_api._held_for_good.clear()
         self.server.shutdown(); self.server.server_close(); self.ollama.stop()
         checks.OLLAMA = self.old
 

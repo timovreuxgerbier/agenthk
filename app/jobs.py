@@ -56,9 +56,20 @@ def snapshot():
         return json.loads(json.dumps(_job))
 
 
+_own = threading.local()   # in a job's own thread: which job it works for
+
+
+def _mine():
+    """False in the thread of an older job that was stopped while a newer one started: it must not touch
+    the newer job (its late progress, or "stopped", would land on the new run's screen)."""
+    job = getattr(_own, "job", None)
+    return job is None or job is _job
+
+
 def _set(**changes):
     with _lock:
-        _job.update(changes)
+        if _mine():
+            _job.update(changes)
 
 
 def _start(kind, work, **fields):
@@ -69,7 +80,12 @@ def _start(kind, work, **fields):
             return False, "Shyft is already busy. Wait for it, or press Stop."
         _stop.clear()
         _job = dict({"kind": kind, "state": "running", "message": "", "started": time.time()}, **fields)
-    threading.Thread(target=work, daemon=True).start()
+        job = _job
+
+    def run():
+        _own.job = job   # this thread works for this job only
+        work()
+    threading.Thread(target=run, daemon=True).start()
     return True, snapshot()
 
 
@@ -168,16 +184,16 @@ def sort():
 
 def _follow(command):
     """Run run.py and turn its own lines into numbers for the screens."""
-    global _process
+    global _process   # the job's own process stays in `process`: a stopped job ending late can't touch a new one
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
     try:
-        _process = subprocess.Popen(command, cwd=str(checks.ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        process = _process = subprocess.Popen(command, cwd=str(checks.ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, encoding="utf-8", errors="replace", env=env, creationflags=NO_WINDOW)
     except OSError as problem:
         return _set(state="failed", message="Couldn't start Shyft's run (" + type(problem).__name__ + ").")
     notice, in_notice, last_words, finished = [], False, "", False
     zippy_seen, done = set(), 0
-    for line in _process.stdout:
+    for line in process.stdout:
         line = line.rstrip("\n")
         if line.startswith("WHERE YOUR FILES ARE"):
             in_notice = True
@@ -213,9 +229,9 @@ def _follow(command):
         elif line.strip():
             last_words = ours(line.strip()) or last_words   # the latest of our lines; others never replace it
         _set(seconds=round(time.time() - snapshot().get("started", time.time())))
-    _process.wait()
-    _process.stdout.close()
-    _process_end(finished, last_words)
+    process.wait()
+    process.stdout.close()
+    _process_end(finished, last_words, process)
 
 
 def ours(line):
@@ -228,14 +244,16 @@ def ours(line):
     return line if line.startswith(OURS) else ""
 
 
-def _process_end(finished, last_words):
+def _process_end(finished, last_words, process=None):
     global _process
-    _process = None
-    if _stop.is_set():
+    if _process is process:   # only this job's own process: a newer job keeps its own
+        _process = None
+    if not _mine() or _stop.is_set():   # stopped (and maybe replaced by a newer job): nothing more to say
         return
     if finished and snapshot().get("review"):
         with _lock:
-            _last_review["run_id"] = _job.get("run_id")
+            if _mine():
+                _last_review["run_id"] = _job.get("run_id")
         _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved yet: their suggestions are ready for you.")
     elif finished:   # finished, but no review: the team's own words for why, if it printed them
         _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved. "
