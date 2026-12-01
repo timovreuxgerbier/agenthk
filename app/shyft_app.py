@@ -26,24 +26,26 @@
 import hmac
 import json
 import mimetypes
+import os
 import secrets
 import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # the project folder, so "app" can be found
-from app import checks, jobs   # noqa: E402 (after the path line on purpose)
+from app import checks, jobs, review_api   # noqa: E402 (after the path line on purpose)
 
 UI = checks.ROOT / "ui"
 SHOWN = {".html", ".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".webp", ".gif"}
 # In ui/ but not part of the app: the made-up demo review (real reviews come through /api/review),
 # the public landing page, and the tester kit's own opener. None of them is ever served.
 NOT_SERVED = {"review_data.js", "start.html", "start.css", "start_buddies.js", "open_results.html"}
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
        "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+# img-src blob: shows a review picture fetched with the key (an <img> can't send our header).
 # style-src allows inline styles (progress bars and buddy sizes are set in style="..."): styles can't run code.
 
 
@@ -103,18 +105,38 @@ def make_handler(key, host):
                 return self._send(200, checks.status())
             if path == "/api/job":
                 return self._send(200, jobs.snapshot())
-            if path == "/api/review":
-                review = review_answer()
-                return self._send(200, review) if review is not None else self._send(404, {"error": "No review yet."})
+            if path == "/api/review":   # stage 3: only the review of the run that just finished here
+                return self._send(*review_api.review(review_answer))
+            if path == "/api/picture":
+                query = parse_qs(urlsplit(self.path).query)
+                code, body, kind = review_api.picture(query.get("id", [""])[0], query.get("locked", [""])[0] == "show")
+                return self._send(code, body, kind) if kind else self._send(code, body)
+            if path == "/api/can-undo":
+                return self._send(*review_api.can_undo())
             if path.startswith("/api/"):
                 return self._send(404, {"error": "Unknown."})
             return self._file(path)
 
+        def _body(self):
+            """Read what came with a POST, first, before any answer (Sphinx, Legion): Windows turns an answer
+            sent over unread data into "connection aborted", so a refusal would never arrive. None when it
+            is too big or unreadable: then the connection is closed after the answer."""
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                size = -1
+            if size < 0 or size > review_api.MAX_BODY:
+                self.close_connection = True
+                return None
+            return self.rfile.read(size) if size else b""
+
         def do_POST(self):
+            body = self._body()
             if not self._ours(post=True):
                 return self._send(403, {"error": "Not allowed."})
             path = urlsplit(self.path).path
             if path == "/api/quit":   # stops any job first, so nothing keeps running unseen
+                review_api.hold_for_good()   # after any Apply or Undo (its receipt is written last), and keeps it
                 jobs.stop()
                 self._send(200, {"bye": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
@@ -122,6 +144,12 @@ def make_handler(key, host):
             if path in ("/api/get-ready", "/api/run"):
                 started, answer = (jobs.get_ready if path == "/api/get-ready" else jobs.sort)()
                 return self._send(200, answer) if started else self._send(409, {"error": answer})
+            if path == "/api/apply":
+                if not body:
+                    return self._send(400, {"error": "Shyft could not read these decisions, so nothing changed."})
+                return self._send(*review_api.apply(body))
+            if path == "/api/undo":
+                return self._send(*review_api.undo())
             if path == "/api/stop":
                 jobs.stop()
                 return self._send(200, jobs.snapshot())
@@ -153,8 +181,30 @@ def serve(open_browser=True, port=0):
     return server, address, key
 
 
+def on_window_close():
+    """Windows: closing this window doesn't raise Ctrl+C, it ends the program. Ask Windows to tell us first,
+    so the program waits for an Apply or Undo to finish (Sphinx, stage 0.4). Windows only waits about
+    5 seconds; an Apply of the made-up set takes far less."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    handler_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)
+
+    def handler(event):
+        if event in (2, 5, 6):   # the window closed, a log off, a shut down
+            review_api.hold_for_good()   # after any Apply or Undo, and never let go: the program is ending
+            jobs.stop()
+            return False         # then let Windows end the program as usual
+        return False             # Ctrl+C: Python's own KeyboardInterrupt handles it
+    keep = handler_type(handler)
+    ctypes.windll.kernel32.SetConsoleCtrlHandler(keep, True)
+    return keep                  # must stay referenced while the program runs
+
+
 def main():
     server, address, _ = serve()
+    closing = on_window_close()  # noqa: F841 (kept alive on purpose)
     print("Shyft is open in your browser.")
     print("If it didn't open, copy this address into your browser (it only works on this computer):")
     print("  " + address)
@@ -164,6 +214,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        review_api.hold_for_good()   # never ends in the middle of an Apply or Undo, and none starts now
         jobs.stop()   # closing the window stops a download or a run too
         server.server_close()
     print("Shyft stopped.")
