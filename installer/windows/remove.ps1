@@ -1,4 +1,4 @@
-# remove.ps1 - started by "3 Remove Shyft.bat". Takes away ONLY what this kit brought (see record.txt):
+# remove.ps1 - started by "2 Remove Shyft.bat". Takes away ONLY what this kit brought (see record.txt):
 # the models it downloaded and the Shyft folder it made. Never uninstalls programs by itself.
 # Keeps the "Shyft test results" folder.
 $ScriptName = "3 Remove"
@@ -10,7 +10,8 @@ Write-Host @"
   ------------
   This removes only what the tester kit brought to your PC:
     - the Rick and Zippy models it downloaded (up to about 11 GB)
-    - the Shyft folder it made in your user folder
+    - the Shyft folder it made in your user folder (with Shyft's own window settings)
+    - the Shyft icon it put on your Desktop
   Anything that was already on your PC stays. Your 'Shyft test results' folder stays.
   Programs the kit installed are NOT removed automatically: you'll see how to remove them.
 "@
@@ -30,7 +31,7 @@ else {
         if ($LASTEXITCODE -eq 0) { Ok "Removed $m" } else { Warn "Couldn't remove $m"; Note "Couldn't remove $m"; $failed = $true }
       } else {
         Warn "$m was only partly downloaded, so it can't be removed by name and may still use some space."
-        Write-Host "    To clear it: run '1 Install Shyft' to finish the download, then run '3 Remove Shyft' again."
+        Write-Host "    To clear it: run '1 Install Shyft' to finish the download, then run '2 Remove Shyft' again."
         Note "Partial download of $m left on the PC"; $failed = $true    # keep the kit's notes so the next Remove still knows it's ours
       }
     } elseif ($here) { Ok "Left ${m}: it was already on this PC before the kit" }
@@ -45,6 +46,16 @@ if (@(Get-Record "shyft_folder").Count -gt 0) {
   } else { Ok "The Shyft folder is already gone" }
 } elseif (Test-Path $ShyftHome) { Ok "Left the Shyft folder alone: this kit didn't make it" }
 
+Say "Shyft icon"
+$icons = @(Get-Record "shortcut")
+if ($icons.Count -eq 0) { Ok "The kit didn't put an icon on your Desktop" }
+foreach ($i in $icons) {
+  if (Test-Path $i) {
+    try { Remove-Item -Force $i -ErrorAction Stop; Ok "Removed the Shyft icon from your Desktop" }
+    catch { Warn "Couldn't remove the Shyft icon"; Note "Couldn't remove the Desktop icon"; $failed = $true }
+  } else { Ok "The Shyft icon is already gone" }
+}
+
 Say "What stays installed"
 $progs = @(Get-Record "program")
 if ($progs.Count -eq 0) { Ok "The kit didn't install any programs" }
@@ -55,5 +66,5 @@ else {
 if ($ol) { Write-Host "    Ollama keeps a few small settings and logs in your user folder until you uninstall it." }
 
 if (-not $failed) { Remove-Item -Recurse -Force $KitDir -ErrorAction SilentlyContinue; Ok "Done. The kit's own notes are removed too." }
-else { Warn "Some things couldn't be removed. Run '3 Remove Shyft' again later; the kit kept its notes for that." }
+else { Warn "Some things couldn't be removed. Run '2 Remove Shyft' again later; the kit kept its notes for that." }
 Wait-Enter "Press Enter to close"

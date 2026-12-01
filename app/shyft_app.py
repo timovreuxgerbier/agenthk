@@ -202,13 +202,22 @@ def on_window_close():
     return keep                  # must stay referenced while the program runs
 
 
+LAUNCHER_LINE = "SHYFT_ADDRESS "   # stage 4: the first line the launcher reads (installer/windows/open_shyft.ps1)
+
+
 def main():
-    server, address, _ = serve()
+    # Stage 4: with --launcher, Shyft's own window opens it (the kit's launcher), so no browser tab here.
+    # The launcher reads the address from the first line, and asks /api/quit when the window closes.
+    launched = "--launcher" in sys.argv[1:]
+    server, address, _ = serve(open_browser=not launched)
     closing = on_window_close()  # noqa: F841 (kept alive on purpose)
-    print("Shyft is open in your browser.")
-    print("If it didn't open, copy this address into your browser (it only works on this computer):")
-    print("  " + address)
-    print("Leave this window open while you use Shyft. Close it (or press Ctrl+C) to stop.")
+    if launched:
+        print(LAUNCHER_LINE + address, flush=True)
+    else:
+        print("Shyft is open in your browser.")
+        print("If it didn't open, copy this address into your browser (it only works on this computer):")
+        print("  " + address)
+        print("Leave this window open while you use Shyft. Close it (or press Ctrl+C) to stop.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

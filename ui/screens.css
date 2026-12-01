@@ -47,3 +47,11 @@ body.big .window{min-height:calc(100vh / 1.25 - 40px)}
 
 /* Stage 2: the where-notice from run.py keeps its line breaks */
 #sort-notice{white-space:pre-line;text-align:left;max-width:34em;margin:12px auto 0}
+
+/* Stage 4: Shyft's own window. Windows already draws the title bar, so the screens fill the window:
+   no pretend frame (dots, second title, border, margin). "Dark mode" stays, top right. Prototype unchanged. */
+html.in-app body,:root[data-theme=light].in-app body:not(.start){padding:0;background:var(--ground)}
+html.in-app .page{max-width:none;gap:0}
+html.in-app .window{min-height:100vh;border:0;border-radius:0}
+html.in-app .chrome{border-bottom:0;justify-content:flex-end;height:44px}
+html.in-app .chrome span,html.in-app .chrome p{display:none}

@@ -1,4 +1,4 @@
-# run_test.ps1 - started by "2 Run the Shyft test.bat".
+# run_test.ps1 - started by "Run the Shyft test.bat".
 # Quick check first (3 screenshots) with a time estimate, then Run A and Run B, each followed by
 # score and cost. Logs go straight into the results folder, so a stop at any point still leaves results.
 $ScriptName = "2 Run test"
