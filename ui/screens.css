@@ -55,3 +55,9 @@ html.in-app .page{max-width:none;gap:0}
 html.in-app .window{min-height:100vh;border:0;border-radius:0}
 html.in-app .chrome{border-bottom:0;justify-content:flex-end;height:44px}
 html.in-app .chrome span,html.in-app .chrome p{display:none}
+
+/* Bloop's note: the copy reads as plain text, keeps its lines, and stays calm (live_note.js). */
+.notetext{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-height:320px;overflow:auto;font-size:15px;line-height:1.55}
+#s-note .preview{min-height:240px}
+#s-note .rgrid{align-items:start}
+#s-note h1{font-size:26px;line-height:1.25;margin:0}

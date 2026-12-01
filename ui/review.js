@@ -97,6 +97,7 @@ function wire(it) {
       "<p class='small'>You asked to see it. (The real screenshot appears here.)</p>";
     noBrokenImages(document.getElementById("pv")); };
   el.querySelectorAll("[data-act]").forEach(function (b) { b.onclick = function () { act(it, b.getAttribute("data-act")); }; });
+  if (window.LIVE && it.state === "open") liveNoteButton(it);   // Bloop's note (live_note.js): not locked, not a copy
 }
 function act(it, a) {
   var nm = document.getElementById("nm"), name = nm ? nm.value.trim() || null : null;
