@@ -21,9 +21,9 @@ ZIPPY, RICK = "gemma4:e4b-it-q4_K_M", "gemma4:e2b-it-q4_K_M"
 # What the real run.py prints (its own lines), with file names that must never reach the screens.
 STAND_IN = textwrap.dedent('''
     import sys, time
-    if sys.argv[1:] != ["gemma4:e2b-it-q4_K_M", "all", "--zippy", "gemma4:e4b-it-q4_K_M"]:
+    if sys.argv[1:] != ["gemma4:e2b-it-q4_K_M", "all", "--zippy", "gemma4:e4b-it-q4_K_M", "--review"]:
         print("Stopped before x.png: wrong model names " + repr(sys.argv[1:])); sys.exit(0)
-    print("Run r1: 2 screenshot(s), " + sys.argv[1])
+    print("Run r1: 2 screenshot(s), " + sys.argv[1] + " on the made-up set")
     print("Nothing will be moved, renamed or deleted.\\n")
     print("WHERE YOUR FILES ARE")
     print("  Screenshots folder: not synced")
@@ -35,6 +35,10 @@ STAND_IN = textwrap.dedent('''
     print("  Took 1.0 seconds\\n")
     if ENDING == "done":
         print("Done. Total 2.0 seconds. Trace saved to trace.jsonl")
+        print("Review saved: 2 screenshot(s), ready for Ana's screens")
+    elif ENDING == "noreview":
+        print("Done. Total 2.0 seconds. Trace saved to trace.jsonl")
+        print("No review: the made-up set isn't loaded.")
     else:
         print("  CLOUD LOCK: Ollama's cloud is on.")
 ''')
@@ -95,7 +99,7 @@ class Base(unittest.TestCase):
         self.stand_in("done", 0)
 
     def tearDown(self):
-        jobs.stop(); wait_until_idle()
+        jobs.stop(); wait_until_idle(); jobs._last_review["run_id"] = None
         self.ollama.stop(); self.folder.cleanup()
         checks.OLLAMA, jobs.RUN, jobs.loaded_set = self.saved
 
@@ -147,6 +151,34 @@ class Sorting(Base):
         self.assertFalse(started); self.assertIn("made-up test screenshots", why)
 
 
+class Review(Base):   # stage 3 (Sphinx's 0.4): --review, the run id, and only this run's review
+    def test_a_saved_review_belongs_to_this_run(self):
+        jobs.sort(); job = wait_until_idle()
+        self.assertEqual((job["state"], job["run_id"], job["review"]), ("done", "r1", True))
+        self.assertEqual(jobs.review_run(), "r1")
+        self.assertIn("ready for you", job["message"])
+
+    def test_no_review_says_why_and_shows_none(self):
+        self.stand_in("noreview", 0)
+        jobs.sort(); job = wait_until_idle()
+        self.assertEqual(job["state"], "done")
+        self.assertIn("No review: the made-up set isn't loaded.", job["message"])
+        self.assertIsNone(jobs.review_run())
+
+    def test_a_new_run_forgets_the_old_review(self):
+        jobs.sort(); wait_until_idle()
+        self.stand_in("stopped", 1)
+        jobs.sort()
+        self.assertIsNone(jobs.review_run())            # at once, before the new run says anything
+        job = wait_until_idle()
+        self.assertEqual(job["state"], "failed"); self.assertIsNone(jobs.review_run())
+
+    def test_busy_while_running(self):
+        self.stand_in("done", 2)
+        jobs.sort(); self.assertTrue(jobs.busy())
+        jobs.stop(); wait_until_idle(); self.assertFalse(jobs.busy())
+
+
 class OnlyOurWords(Base):   # Sphinx's review of #20: a crash's last line can hold an address or Rick's words
     def ending(self, text):
         script = Path(self.folder.name) / "ending.py"
@@ -183,7 +215,7 @@ class ShortNames(Base):   # the Legion: the measured builds pulled under the sho
 
     def test_run_py_gets_the_names_they_are_under(self):
         script = Path(self.folder.name) / "names.py"
-        script.write_text('import sys\nif sys.argv[1:] == ["gemma4:e2b", "all", "--zippy", "gemma4:e4b"]:\n'
+        script.write_text('import sys\nif sys.argv[1:] == ["gemma4:e2b", "all", "--zippy", "gemma4:e4b", "--review"]:\n'
                           '    print("Done. Total 1.0 seconds. Trace saved to trace.jsonl")\n', encoding="utf-8")
         jobs.RUN = str(script)
         jobs.sort(); job = wait_until_idle()

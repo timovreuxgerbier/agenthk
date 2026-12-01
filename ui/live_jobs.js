@@ -2,7 +2,7 @@
 //   Setup 1 "Get what's missing": downloads the missing model files through Ollama, with progress.
 //   Sorting: Rick and Zippy look at the made-up test screenshots (the team's run.py). Nothing is moved.
 // One job at a time; Stop works for both. Everything from the server goes on the page as text.
-// Stage 2 ends at "Done": run.py saves the trace only, so the review of a real run is Stage 3 (no stale review).
+// Stage 3: run.py --review writes its own review; the server shows it only if its run_id is this run's.
 // Prototype (opened as a file): none of this runs; setup.js and flow.js keep their simulations.
 
 function livePost(path, cb) {
@@ -77,9 +77,13 @@ function liveSort() {
       title.textContent = j.state === "done" ? "Done" : j.state === "stopped" ? "Stopped" : "The run stopped";
       sub.textContent = j.message;
       document.getElementById("sort-later").textContent = "Later";
-      if (j.state === "done") {   // run.py writes the trace only; the review screen for a real run is Stage 3
+      if (j.state === "done") {   // stage 3: run.py wrote its own review; show it only if it is this run's
         fill.style.width = "100%";
-        sub.textContent = j.message + " Their suggestions are saved on this computer. Reviewing them here comes in the next stage.";
+        if (j.review) liveReview(function (ok) {
+          if (!ok) return;
+          title.textContent = SAMPLE_REVIEW.items.length + " ready for you";
+          review.hidden = false; review.focus();
+        });
       }
     });
   });

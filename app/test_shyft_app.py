@@ -14,7 +14,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from app import checks, shyft_app
+from app import checks, jobs, review_api, shyft_app
 
 ZIPPY_ID, RICK_ID = "dc35e8d9c606", "b37049369adf"
 APP = Path(__file__).resolve().parent
@@ -217,15 +217,19 @@ class Status(Base):
 
 
 class Review(Base):
-    def test_no_records_module_means_no_review(self):
+    def tearDown(self):
+        jobs._last_review["run_id"] = None
+        super().tearDown()
+
+    def test_no_run_here_means_no_review(self):   # stage 3: only the review of a run that finished in this window
         code, body, _ = self.get("/api/review", key=self.key)
-        if "harness.records" not in sys.modules and code == 404:
-            self.assertEqual(json.loads(body)["error"], "No review yet.")
+        self.assertEqual((code, json.loads(body)["error"]), (404, review_api.NO_RUN))
 
     def test_review_comes_from_records_only(self):   # stage 0.3: harness/records.py finds the file
         with tempfile.TemporaryDirectory() as tmp:
             review = Path(tmp) / "review.json"
-            review.write_text(json.dumps({"contract_version": "0.2", "items": [{"id": "a"}]}), encoding="utf-8")
+            review.write_text(json.dumps({"contract_version": "0.2", "run_id": "r1", "items": [{"id": "a"}]}), encoding="utf-8")
+            jobs._last_review["run_id"] = "r1"
             fake = types.ModuleType("harness.records")
             fake.review_to_read = lambda: review
             import harness
@@ -237,6 +241,9 @@ class Review(Base):
                 self.assertEqual(code, 200)
                 self.assertEqual(json.loads(body)["items"], [{"id": "a"}])
                 self.assertEqual(self.get("/api/review")[0], 403)        # the key, as everywhere
+                jobs._last_review["run_id"] = "r2"                         # a stopped run left the old review
+                code, body, _ = self.get("/api/review", key=self.key)
+                self.assertEqual((code, json.loads(body)["error"]), (404, review_api.OLD))
                 fake.review_to_read = lambda: None
                 self.assertEqual(self.get("/api/review", key=self.key)[0], 404)
             finally:

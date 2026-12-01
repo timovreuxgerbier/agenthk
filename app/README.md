@@ -27,7 +27,18 @@ Opened as a plain file (`ui/index.html`), the screens are the prototype again, a
     made-up test set only. It refuses, in plain words, if that set isn't loaded, a model is missing, or the cloud is on.
     Progress comes from run.py's own lines (`[n/N] ... Zippy is looking`, `Took`), and the where-notice
     is shown as run.py prints it. **File names never reach the screens.**
-- **Nothing is moved, renamed or deleted:** run.py only proposes. It writes its own `trace.jsonl`, as always.
+- **Stage 3 reviews the run and applies it,** all through Sphinx's `harness/app_calls.py` (stage 0.4,
+  contract section 6), on the made-up set's copies only (`review_api.py`):
+  - run.py is started with `--review` and writes its own review. The screens see it **only if its run_id
+    matches the run that just finished in this window** (from run.py's first line). A stopped run leaves
+    the old review on disk: never shown.
+  - Pictures come one at a time, with the key. A locked one only after "Show me".
+  - "Make these changes" → Apply; the results name what wasn't done, by name, with the team's reason.
+    "Try the rest again" does only those. "Undo all of it" puts everything back in one go.
+  - Apply and Undo wait while Shyft is busy, and Quit (and, on Windows, closing the window) waits for an
+    Apply or Undo to finish (`app_calls.LOCK`), so a receipt is never cut off.
+  - app/ still changes no file itself (D38): every change is Sphinx's code.
+- Before stage 3: nothing is moved, renamed or deleted: run.py only proposes. It writes its own `trace.jsonl`, as always.
 - The review of a real run is stage 3 (run.py writes the trace, not a review file), so "Done" says that
   instead of showing an old review. Still a terminal window (stage 4 removes it).
 
@@ -53,13 +64,16 @@ Opened as a plain file (`ui/index.html`), the screens are the prototype again, a
 |---|---|
 | `shyft_app.py` | The server and its safety rules. `/api/status`, `/api/review`, `/api/quit`. |
 | `checks.py` | What is true on this computer: memory, free disk, graphics, Ollama, model ids. |
+| `review_api.py` | Stage 3: the review of this run, its pictures, Apply, Undo (through `harness/app_calls.py`). |
+| `test_review_api.py` | 13 tests, with a stand-in for `app_calls`: pictures (key, locked only when asked), Apply's answer passed along, refusals in the team's words, decisions for another run never reach harness, no path after a crash, busy, key and Origin, Undo, Quit waits for an Apply. |
+| `../ui/live_review.js` | The screens' side of stage 3: pictures, "Make these changes", what wasn't done, Undo. |
 | `jobs.py` | Stage 2: the two jobs (download, sort), one at a time, and Stop. |
 | `test_jobs.py` | 15 tests: models under their short names (nothing to download; run.py gets the names they are under), progress from run.py's lines, no file names on screen, one job at a time, Stop and Quit, the refusals, downloads only what's missing, never replaces a different build, key and Origin on the new endpoints. |
 | `../ui/live_jobs.js` | The screens' side of the jobs: Setup 1's download and the sorting screen. |
 | `test_shyft_app.py` | 21 tests: the safety rules (including a cross-site page), the status answer, the review, and D38 (app/ changes no files and builds no personal path). |
 | `../ui/live.js` | The screens' side: notices the server and asks it, with the key. |
 
-Tests: `python3 -m unittest app.test_shyft_app app.test_jobs`
+Tests: `python3 -m unittest app.test_shyft_app app.test_jobs app.test_review_api`
 
 ## Not checked yet on a real Windows PC
 

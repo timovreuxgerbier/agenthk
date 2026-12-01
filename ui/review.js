@@ -37,6 +37,7 @@ function preview(it) {
   var p = SAMPLE_PREVIEWS[it.id] || {};
   if (it.state === "locked") return "<div class='preview locked' id='pv'>" + buddy("zippy", 64) +
     "<p style='margin:0'>Hidden on purpose.</p><button class='quiet' id='showme'>Show me</button></div>";
+  if (window.LIVE) return "<div class='preview' id='pv'></div>";   // stage 3: the real picture, in wire()
   if (p.img) return "<div class='preview'>" + shot(p, "Screenshot: " + (it.reason || it.file)) + "</div>";
   return "<div class='preview'><span class='small'>" + esc(p[0]) + "</span><div class='bubble'>" + esc(p[1]) + "</div></div>";
 }
@@ -88,7 +89,9 @@ function wire(it) {
   document.getElementById("stop").onclick = done;
   var u = document.getElementById("undo"); if (u) u.onclick = function () { decisions.pop(); pos--; last = null; card(); };
   noBrokenImages(el);
+  if (window.LIVE && it.state !== "locked") livePicture(it.id, false, document.getElementById("pv"));
   var sm = document.getElementById("showme"); if (sm) sm.onclick = function () {   // shown only because the person asked
+    if (window.LIVE) return livePicture(it.id, true, document.getElementById("pv"));
     var p = SAMPLE_PREVIEWS[it.id] || {};
     document.getElementById("pv").innerHTML = p.img ? shot(p, "Locked screenshot you asked to see") :
       "<p class='small'>You asked to see it. (The real screenshot appears here.)</p>";
@@ -122,5 +125,6 @@ function done() {
   };
   document.getElementById("to-trust").onclick = function () { openTrust("s-done"); };
   show("s-done");
+  if (window.LIVE) liveDone(decisions);   // stage 3: "Make these changes" (live_review.js)
   react(document.querySelector("#s-done .b2"), "hop");
 }

@@ -18,11 +18,13 @@ import urllib.request
 
 from app import checks
 
+RUN_LINE = re.compile(r"^Run (\S+): (\d+) screenshot\(s\), ")   # Stage 3: the run's id, to match its review (pinned by Sphinx)
+SAVED, NO_REVIEW = "Review saved: ", "No review: "                 # the run's last line with --review (stage 0.4)
 LABEL = re.compile(r"^\[(\d+)/(\d+)\] .+? \.\.\. (Zippy is looking|locked, Pip skips it|Pip's turn)\s*$")
 TOOK = re.compile(r"^\s+Took [\d.]+ seconds")
 # The only lines run.py prints on purpose when a run ends early (harness/pipeline.py, caps.py, run.py).
 # Only these reach the screen. Any other last line (a crash, a file's address, Rick's words) does not.
-OURS = ("CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
+OURS = (NO_REVIEW, "CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
         "Can't reach Ollama.", "No screenshots found.")
 CAPS = re.compile(r"^Stopped before .+: ((call|time) limit reached \(\d+ [a-z ]+ per run\))$")
 UNKNOWN_STOP = "The run stopped before the end, for a reason Shyft didn't expect."
@@ -30,9 +32,22 @@ RUN = "run.py"            # the team's script, in the project folder (tests poin
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # Windows: run.py works without a window of its own
 
 _lock = threading.Lock()
+_last_review = {"run_id": None}   # the run in this window whose review was saved: the only review the screens may see
 _job = {"kind": None, "state": "idle"}
 _process = None
 _stop = threading.Event()
+
+
+def review_run():
+    """The id of the run in this window whose review was saved, or None. Stage 3 shows only that review."""
+    with _lock:
+        return _last_review["run_id"]
+
+
+def busy():
+    """True while a download or a run is going: Apply and Undo wait for it."""
+    with _lock:
+        return _job.get("state") == "running"
 
 
 def snapshot():
@@ -142,9 +157,13 @@ def sort():
     if not all(m["matches"] for m in status["models"]):
         return False, "A model is missing or isn't the build Shyft was measured with. Go back to Get Shyft ready."
     zippy, rick = (m["name"] for m in status["models"])   # the name each measured build is under (found by id)
-    command = [sys.executable, "-u", RUN, rick, "all", "--zippy", zippy]
-    return _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
-                  notice=[], seconds=0)
+    command = [sys.executable, "-u", RUN, rick, "all", "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
+    started = _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
+                  notice=[], seconds=0, run_id=None, review=None)
+    if started[0]:
+        with _lock:
+            _last_review["run_id"] = None   # a new run replaces the review: the old one is never shown again
+    return started
 
 
 def _follow(command):
@@ -184,6 +203,13 @@ def _follow(command):
             _set(done=done)
         elif line.startswith("Done. Total "):
             finished = True
+        elif RUN_LINE.match(line):
+            _set(run_id=RUN_LINE.match(line).group(1))
+        elif line.startswith(SAVED):
+            _set(review=True)
+        elif line.startswith(NO_REVIEW):
+            last_words = line.strip()
+            _set(review=False)
         elif line.strip():
             last_words = ours(line.strip()) or last_words   # the latest of our lines; others never replace it
         _set(seconds=round(time.time() - snapshot().get("started", time.time())))
@@ -207,7 +233,12 @@ def _process_end(finished, last_words):
     _process = None
     if _stop.is_set():
         return
-    if finished:
-        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved.")
+    if finished and snapshot().get("review"):
+        with _lock:
+            _last_review["run_id"] = _job.get("run_id")
+        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved yet: their suggestions are ready for you.")
+    elif finished:   # finished, but no review: the team's own words for why, if it printed them
+        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved. "
+             + (last_words if last_words else "There is no review for this run."))
     else:   # the team's own words for why it stopped (a cap, the cloud lock, Ollama gone)
         _set(state="failed", message=(("The run stopped: " + last_words) if last_words else UNKNOWN_STOP) + " Nothing was moved.")
