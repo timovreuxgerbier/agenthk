@@ -57,12 +57,17 @@ function liveSort() {
   var title = document.getElementById("sort-title"), sub = document.getElementById("sort-sub"),
       fill = document.getElementById("sort-fill"), count = document.getElementById("sort-count"),
       notice = document.getElementById("sort-notice"), review = document.getElementById("sort-review");
+  var again = document.getElementById("sort-again");
+  again.hidden = true; again.onclick = liveSort;   // Sphinx, Dec 1: after a stop, a way forward right here
   review.hidden = true; fill.style.width = "0%"; count.textContent = ""; notice.textContent = "";
   title.textContent = "Getting ready to look";
   sub.textContent = "On this computer, made-up test screenshots only. Nothing is moved, renamed or deleted.";
   document.getElementById("sort-later").textContent = "Back to start";
   livePost("/api/run", function (job, why) {
-    if (!job) { title.textContent = "Shyft can't start yet"; sub.textContent = why; return; }
+    if (!job) {   // e.g. the cloud is on: fix it, then try again here
+      title.textContent = "Shyft can't start yet"; sub.textContent = why;
+      again.textContent = "Try again"; again.hidden = false; again.focus(); return;
+    }
     liveStopButton("sort-stop", true);
     liveFollow(function (j) {
       if (j.notice && j.notice.length && !notice.textContent) notice.textContent = j.notice.join("\n");
@@ -75,8 +80,12 @@ function liveSort() {
       if (j.state === "running") return;
       liveStopButton("sort-stop", false);
       title.textContent = j.state === "done" ? "Done" : j.state === "stopped" ? "Stopped" : "The run stopped";
-      sub.textContent = j.message;
+      sub.textContent = j.state === "stopped" ? "Nothing was moved." : j.message;   // the title already says "Stopped"
       document.getElementById("sort-later").textContent = "Later";
+      if (j.state !== "done") {   // stopped, or the run stopped: start again from here, no setup again
+        again.textContent = j.state === "stopped" ? "Start again" : "Try again";
+        again.hidden = false; again.focus();
+      }
       if (j.state === "done") {   // stage 3: run.py wrote its own review; show it only if it is this run's
         fill.style.width = "100%";
         if (j.review) liveReview(function (ok) {
