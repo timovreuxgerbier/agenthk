@@ -19,7 +19,7 @@ var TRUST_STEPS = [
   { t: "Approved for work files", b: "Your workplace approves it for client work.", locked: true,
     walk: "Your workplace checks the receipts and approves Shyft for client work. Only they can unlock this step." }
 ];
-var TRUST_ALWAYS = "Always: nothing leaves your computer, nothing is deleted, the code is open.";
+var TRUST_ALWAYS = "Always: Shyft checks that every model call stays on this computer, nothing is deleted, the code is open.";
 var TRUST_BACK = "Coming: Shyft goes back one step if you undo a wrong move, or a private file gets past Zippy.";
 var TRUST_COMING = "Coming: not built yet.";
 var TRUST_RISKY = {   // shown before starting high up the ladder, and must be confirmed
