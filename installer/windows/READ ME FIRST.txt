@@ -1,4 +1,4 @@
-SHYFT TEST - READ ME FIRST (Windows, kit 3.2)
+SHYFT TEST - READ ME FIRST (Windows, kit 3.3)
 ===========================================
 
 Thank you for testing Shyft. It uses only made-up screenshots. Nothing of yours is
@@ -19,7 +19,7 @@ YOU NEED
    Right-click Shyft-Tester-Windows.zip > Extract All > Extract.
    The files don't work from inside the zip (Windows may offer to run them anyway:
    the button then says "unzip first" and waits). The new folder is called
-   Shyft-Tester-Windows-kit3.2: if you have an older kit folder, use this one.
+   Shyft-Tester-Windows-kit3.3: if you have an older kit folder, use this one.
    Tested before? Your earlier "Shyft test results" folder is kept, renamed with its date.
    Trying Install again after a stop? It keeps writing into the same folder: send that one.
 
