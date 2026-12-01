@@ -159,6 +159,24 @@ class Apply(Base):
         self.assertEqual(self.ask("/api/undo", b"", origin=False)[0], 403)
         self.assertEqual(self.calls.asked, [])
 
+    def test_a_refusal_arrives_even_with_a_body(self):   # Sphinx, Legion: Windows reset the connection instead
+        import socket
+        port = self.server.server_address[1]
+        body = self.decisions()
+        for headers in ("", "X-Shyft-Key: " + self.key + "\r\n"):   # no key; key but no Origin
+            with socket.create_connection(("127.0.0.1", port), timeout=10) as s:
+                s.sendall(("POST /api/apply HTTP/1.1\r\nHost: 127.0.0.1:" + str(port) + "\r\n" + headers
+                           + "Content-Type: application/json\r\nContent-Length: " + str(len(body))
+                           + "\r\nConnection: close\r\n\r\n").encode() + body)
+                answer = b""
+                while True:
+                    part = s.recv(65536)
+                    if not part:
+                        break
+                    answer += part
+            self.assertTrue(answer.startswith(b"HTTP/1.0 403") or answer.startswith(b"HTTP/1.1 403"), answer[:40])
+        self.assertEqual(self.calls.asked, [])
+
     def test_unreadable_or_huge_bodies(self):
         self.assertEqual(self.ask("/api/apply", b"{not json")[0], 400)
         self.assertEqual(self.ask("/api/apply", b"")[0], 400)

@@ -117,7 +117,21 @@ def make_handler(key, host):
                 return self._send(404, {"error": "Unknown."})
             return self._file(path)
 
+        def _body(self):
+            """Read what came with a POST, first, before any answer (Sphinx, Legion): Windows turns an answer
+            sent over unread data into "connection aborted", so a refusal would never arrive. None when it
+            is too big or unreadable: then the connection is closed after the answer."""
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                size = -1
+            if size < 0 or size > review_api.MAX_BODY:
+                self.close_connection = True
+                return None
+            return self.rfile.read(size) if size else b""
+
         def do_POST(self):
+            body = self._body()
             if not self._ours(post=True):
                 return self._send(403, {"error": "Not allowed."})
             path = urlsplit(self.path).path
@@ -131,10 +145,9 @@ def make_handler(key, host):
                 started, answer = (jobs.get_ready if path == "/api/get-ready" else jobs.sort)()
                 return self._send(200, answer) if started else self._send(409, {"error": answer})
             if path == "/api/apply":
-                size = int(self.headers.get("Content-Length") or 0)
-                if size <= 0 or size > review_api.MAX_BODY:
+                if not body:
                     return self._send(400, {"error": "Shyft could not read these decisions, so nothing changed."})
-                return self._send(*review_api.apply(self.rfile.read(size)))
+                return self._send(*review_api.apply(body))
             if path == "/api/undo":
                 return self._send(*review_api.undo())
             if path == "/api/stop":
