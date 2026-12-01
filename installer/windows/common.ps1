@@ -3,7 +3,7 @@
 # 5.1 misreads other characters in files without a BOM.
 
 $KitVersion = "kit 4"
-$CodeCommit = "524117b648f9cbf0db445e4c43855dc028b19763"   # the ONE version of Shyft this kit tests (main, Nov 27: cloud lock, where-checks, Nook, records)
+$CodeCommit = "34c7999e3fb7ffeb50c74e57356e7a78daf43780"   # the ONE version of Shyft this kit installs (main after #12-#25, plus Stage 4: the app in its own window)
 $CodeZipPattern = "agenthk-$($CodeCommit.Substring(0, 7))*.zip"   # GitHub "Download ZIP" of that commit, kept in files/
 # Decision D27 (Nov 25): exactly these two model builds on every platform, checked by id after install.
 # (The short names download different builds on a Mac.)
@@ -13,7 +13,7 @@ $Models     = [ordered]@{ $Zippy = 6.6; $Rick = 4.6 }      # GB. Zippy's, then R
 $ModelIds   = @{ $Zippy = "dc35e8d9c606"; $Rick = "b37049369adf" }   # the ID column of "ollama list"
 $OllamaGB   = 4                                         # Ollama's docs: at least 4 GB for its own install
 $MarginGB   = 2
-$Tests      = "tests.test_app_calls tests.test_app_refused tests.test_attack_score tests.test_batch tests.test_caps tests.test_check_misses tests.test_cloud_lock tests.test_cost tests.test_disk_check tests.test_execute tests.test_gate tests.test_golden tests.test_home tests.test_layouts_score tests.test_naming tests.test_printed_lines tests.test_read_score tests.test_records tests.test_requirements tests.test_review_write tests.test_server tests.test_sync_check tests.test_two_models tests.test_undo tests.test_where_check tests.test_words_check tests.test_words_password tests.test_words_real tests.test_words_score tests.test_zoom app.test_shyft_app app.test_jobs app.test_review_api" -split " "   # 360 tests (main after #12-#25 merge)
+$Tests      = "tests.test_app_calls tests.test_app_refused tests.test_attack_score tests.test_batch tests.test_caps tests.test_check_misses tests.test_cloud_lock tests.test_cost tests.test_disk_check tests.test_execute tests.test_gate tests.test_golden tests.test_home tests.test_layouts_score tests.test_naming tests.test_printed_lines tests.test_read_score tests.test_records tests.test_requirements tests.test_review_write tests.test_server tests.test_sync_check tests.test_two_models tests.test_undo tests.test_where_check tests.test_words_check tests.test_words_password tests.test_words_real tests.test_words_score tests.test_zoom app.test_shyft_app app.test_jobs app.test_review_api" -split " "   # 362 tests (code 34c7999)
 
 $ShyftHome  = Join-Path $HOME "Shyft"
 $KitDir     = Join-Path $env:LOCALAPPDATA "ShyftTesterKit"       # outside the Shyft folder, survives a failed install
