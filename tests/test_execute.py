@@ -5,6 +5,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from harness import execute, ids, receipt, undo
 
@@ -90,6 +91,58 @@ class TestExecute(unittest.TestCase):
         self.assertFalse((self.folder / "lisbon-flight.png").exists())
         self.assertEqual(undo.undo_last(self.folder), (None, None))   # nothing left to undo
         self.assertEqual(receipt.latest_open(self.folder), (None, None))
+
+    def both(self):
+        return self.apply([decision(self.open1, "keep_image", "lisbon flight"),
+                           decision(self.open2, "keep_image", "rent receipt")])
+
+    def breaking(self, where, name, error):     # where.name raises `error` at the file its message names
+        real = getattr(where, name)
+        def patched(*args):
+            if Path(args[0]).name == str(error):
+                raise error
+            return real(*args)
+        return mock.patch.object(where, name, side_effect=patched)
+
+    def test_a_refused_change_is_said_plainly_and_the_rest_goes_on(self):   # D57, D76
+        with self.breaking(execute.os, "rename", PermissionError("Screenshot (1).png")):
+            text, steps = self.both()
+        self.assertEqual([s["outcome"] for s in steps], ["not_done", "renamed"])
+        self.assertEqual((steps[0]["note"], steps[0]["error"], steps[0]["to_path"]),
+                         (execute.REFUSED, "PermissionError", None))
+        words = text.read_text(encoding="utf-8")
+        self.assertIn("Screenshot (1).png: your computer would not let Shyft", words)
+        self.assertFalse([w for w in ("Error", "Windows", "errno") if w in words])   # the person's copy stays plain
+        self.assertTrue((self.folder / "Screenshot (1).png").exists())
+
+    def test_a_file_that_cannot_be_opened_is_not_done_and_the_rest_goes_on(self):   # D76
+        with self.breaking(execute.ids, "file_hash", PermissionError("Screenshot (1).png")):
+            _, steps = self.both()
+        self.assertEqual([s["outcome"] for s in steps] + [steps[0]["note"]],
+                         ["not_done", "renamed", execute.REFUSED])
+
+    def test_an_error_between_two_files_still_writes_the_receipt(self):   # D57 (an error, not a power cut)
+        real, calls = execute.do_one, []
+        def break_second(*args):
+            calls.append(1)
+            if len(calls) == 2:
+                raise RuntimeError("an error between two files")
+            return real(*args)
+        with mock.patch.object(execute, "do_one", side_effect=break_second):
+            with self.assertRaises(RuntimeError):
+                self.both()
+        self.assertTrue((self.folder / "lisbon-flight.png").exists())
+        self.assertEqual(len(undo.undo_last(self.folder)[0]), 1)   # the first rename can still be undone
+        self.assertTrue((self.folder / "Screenshot (1).png").exists())
+
+    def test_a_stop_partway_through_a_file_keeps_its_change_in_the_receipt(self):   # D75
+        with self.breaking(execute.ids, "file_hash", RuntimeError("rent-receipt.png")):
+            with self.assertRaises(RuntimeError):      # the double-check breaks AFTER the rename
+                self.both()
+        _, record = receipt.latest_open(self.folder)
+        self.assertEqual([s["outcome"] for s in record["steps"]], ["renamed", "renamed"])
+        self.assertEqual(len(undo.undo_last(self.folder)[0]), 2)     # both are put back
+        self.assertTrue(all((self.folder / n).exists() for n in ("Screenshot (1).png", "Screenshot (2).png")))
 
 
 if __name__ == "__main__":

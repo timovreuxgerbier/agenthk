@@ -17,6 +17,8 @@ DEFAULT_NAME_WORDS = {
 
 MAX_NAME_WORDS = 6
 MAX_NAME_CHARS = 60
+# D57 (S23, built S26): names Windows keeps for devices. "nul.png" can't be opened or moved normally.
+DEVICE_NAMES = {"con", "prn", "aux", "nul"} | {p + str(d) for p in ("com", "lpt") for d in range(10)}
 
 
 def is_meaningless(file_name):
@@ -37,7 +39,7 @@ def clean_name(suggested):
     words = re.findall(r"[a-z0-9]+", stem.lower())
     words = [w for w in words if not (w.isdigit() and len(w) >= 4)]
     name = "-".join(words[:MAX_NAME_WORDS])[:MAX_NAME_CHARS].strip("-")
-    if is_meaningless(name):
+    if is_meaningless(name) or name in DEVICE_NAMES:
         return ""
     return name
 
