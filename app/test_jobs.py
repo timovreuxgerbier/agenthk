@@ -185,6 +185,28 @@ class Review(Base):   # stage 3 (Sphinx's 0.4): --review, the run id, and only t
         jobs.stop(); wait_until_idle(); self.assertFalse(jobs.busy())
 
 
+class StopBeforeItStarts(Base):   # Sphinx, Dec 1: Stop pressed before run.py's process exists
+    def test_stop_in_that_moment_really_stops(self):
+        real_popen = jobs.subprocess.Popen
+
+        def slow_popen(*args, **kwargs):   # a slow PC: the process takes a moment to exist
+            time.sleep(0.4)
+            return real_popen(*args, **kwargs)
+        jobs.subprocess.Popen = slow_popen
+        try:
+            self.stand_in("done", 0.3)
+            jobs.sort(); time.sleep(0.1)
+            jobs.stop()                     # before the process exists
+            self.assertEqual(jobs.snapshot()["state"], "stopped")
+            time.sleep(2.5)                 # long enough for the stand-in to have finished, had it run on
+            job = jobs.snapshot()
+            self.assertEqual(job["state"], "stopped", job)
+            self.assertLess(job.get("zippy_done", 0), 2, "the run carried on after Stop")
+            self.assertIsNone(jobs.review_run())
+        finally:
+            jobs.subprocess.Popen = real_popen
+
+
 class StopThenRunAgain(Base):   # found on Python 3.15: a stopped run ending late must not touch the next one
     def test_the_old_run_never_touches_the_new_one(self):
         self.stand_in("done", 1)

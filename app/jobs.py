@@ -191,6 +191,9 @@ def _follow(command):
                                     text=True, encoding="utf-8", errors="replace", env=env, creationflags=NO_WINDOW)
     except OSError as problem:
         return _set(state="failed", message="Couldn't start Shyft's run (" + type(problem).__name__ + ").")
+    if _stop.is_set() or not _mine():   # Stop (or Quit) came while the process was starting (Sphinx, Dec 1):
+        process.terminate()               # stop() found no process yet, so end it here. After this line,
+                                          # stop() finds it and ends it itself.
     notice, in_notice, last_words, finished = [], False, "", False
     zippy_seen, done = set(), 0
     for line in process.stdout:
