@@ -1,7 +1,7 @@
 # Shyft test: READ ME FIRST (Mac, kit 3)
 
 Thank you for testing Shyft. It takes 30 to 90 minutes, mostly waiting.
-It uses only made-up screenshots. Nothing of yours is read, and nothing leaves your Mac.
+It uses only made-up screenshots. Nothing of yours is read, and Shyft sends nothing anywhere.
 
 **You need:** a Mac with macOS 14 (Sonoma) or newer, at least 8 GB of memory (16 GB is better),
 about 18 GB of free disk space, Wi-Fi, and the charger.
