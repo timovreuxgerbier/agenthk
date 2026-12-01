@@ -31,6 +31,6 @@ var WORK_CHIPS = ["To remember things", "Recipes and ideas", "Receipts and proof
 var STATES = {
   ollama: { t: "Open the Ollama app", b: "I need it to look at your screenshots. Open it, then try again.", main: "Try again" },
   model:  { t: "One download, once", b: "Rick and Zippy's models are an 11.2 GB download. Use Wi-Fi.", main: "Start download" },
-  empty:  { t: "All caught up", b: "Nothing new. I'll look again Sunday night.", main: "Close" },
+  empty:  { t: "All caught up", b: "Nothing new. I'll look again when you start me.", main: "Close" },
   cap:    { t: "10 ready, the rest wait", b: "I look at 10 at a time so it never takes long.", main: "Review these 10" }
 };
