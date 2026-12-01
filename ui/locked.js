@@ -12,7 +12,7 @@ function openLocked(from) {
       "<p class='sub'>Zippy locked these because they looked private. Shyft stopped reading them and doesn't send them anywhere. If this folder is backed up by OneDrive or iCloud, those apps may still copy them.</p>" +
       (items.length ? "<ul class='locklist'>" + items.map(function (it) {
         return "<li><span class='thumb' aria-hidden='true'>&#128274;</span><span class='what'><b>" + esc(KIND_COPY[it.kind] || KIND_COPY.gate_error) +
-          "</b><span>" + esc(it.file) + (it.file_date ? " · " + esc(it.file_date) : "") + "</span></span>" +
+          "</b><span>Taken " + esc(niceDate(it.file_date)) + "</span></span>" +   // kind and date, never the file name (contract §4)
           "<button class='lk-try'>Look</button><button class='lk-try'>Not private</button></li>";
       }).join("") + "</ul>" : "<p class='small'>Nothing is locked right now.</p>") +
       "<p class='small' id='lk-note' aria-live='polite'></p>" +

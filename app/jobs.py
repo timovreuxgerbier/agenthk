@@ -18,11 +18,13 @@ import urllib.request
 
 from app import checks
 
+RUN_LINE = re.compile(r"^Run (\S+): (\d+) screenshot\(s\), ")   # Stage 3: the run's id, to match its review (pinned by Sphinx)
+SAVED, NO_REVIEW = "Review saved: ", "No review: "                 # the run's last line with --review (stage 0.4)
 LABEL = re.compile(r"^\[(\d+)/(\d+)\] .+? \.\.\. (Zippy is looking|locked, Pip skips it|Pip's turn)\s*$")
 TOOK = re.compile(r"^\s+Took [\d.]+ seconds")
 # The only lines run.py prints on purpose when a run ends early (harness/pipeline.py, caps.py, run.py).
 # Only these reach the screen. Any other last line (a crash, a file's address, Rick's words) does not.
-OURS = ("CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
+OURS = (NO_REVIEW, "CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
         "Can't reach Ollama.", "No screenshots found.")
 CAPS = re.compile(r"^Stopped before .+: ((call|time) limit reached \(\d+ [a-z ]+ per run\))$")
 UNKNOWN_STOP = "The run stopped before the end, for a reason Shyft didn't expect."
@@ -30,9 +32,22 @@ RUN = "run.py"            # the team's script, in the project folder (tests poin
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # Windows: run.py works without a window of its own
 
 _lock = threading.Lock()
+_last_review = {"run_id": None}   # the run in this window whose review was saved: the only review the screens may see
 _job = {"kind": None, "state": "idle"}
 _process = None
 _stop = threading.Event()
+
+
+def review_run():
+    """The id of the run in this window whose review was saved, or None. Stage 3 shows only that review."""
+    with _lock:
+        return _last_review["run_id"]
+
+
+def busy():
+    """True while a download or a run is going: Apply and Undo wait for it."""
+    with _lock:
+        return _job.get("state") == "running"
 
 
 def snapshot():
@@ -41,9 +56,20 @@ def snapshot():
         return json.loads(json.dumps(_job))
 
 
+_own = threading.local()   # in a job's own thread: which job it works for
+
+
+def _mine():
+    """False in the thread of an older job that was stopped while a newer one started: it must not touch
+    the newer job (its late progress, or "stopped", would land on the new run's screen)."""
+    job = getattr(_own, "job", None)
+    return job is None or job is _job
+
+
 def _set(**changes):
     with _lock:
-        _job.update(changes)
+        if _mine():
+            _job.update(changes)
 
 
 def _start(kind, work, **fields):
@@ -54,7 +80,12 @@ def _start(kind, work, **fields):
             return False, "Shyft is already busy. Wait for it, or press Stop."
         _stop.clear()
         _job = dict({"kind": kind, "state": "running", "message": "", "started": time.time()}, **fields)
-    threading.Thread(target=work, daemon=True).start()
+        job = _job
+
+    def run():
+        _own.job = job   # this thread works for this job only
+        work()
+    threading.Thread(target=run, daemon=True).start()
     return True, snapshot()
 
 
@@ -142,23 +173,30 @@ def sort():
     if not all(m["matches"] for m in status["models"]):
         return False, "A model is missing or isn't the build Shyft was measured with. Go back to Get Shyft ready."
     zippy, rick = (m["name"] for m in status["models"])   # the name each measured build is under (found by id)
-    command = [sys.executable, "-u", RUN, rick, "all", "--zippy", zippy]
-    return _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
-                  notice=[], seconds=0)
+    command = [sys.executable, "-u", RUN, rick, "all", "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
+    started = _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
+                  notice=[], seconds=0, run_id=None, review=None)
+    if started[0]:
+        with _lock:
+            _last_review["run_id"] = None   # a new run replaces the review: the old one is never shown again
+    return started
 
 
 def _follow(command):
     """Run run.py and turn its own lines into numbers for the screens."""
-    global _process
+    global _process   # the job's own process stays in `process`: a stopped job ending late can't touch a new one
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
     try:
-        _process = subprocess.Popen(command, cwd=str(checks.ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        process = _process = subprocess.Popen(command, cwd=str(checks.ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, encoding="utf-8", errors="replace", env=env, creationflags=NO_WINDOW)
     except OSError as problem:
         return _set(state="failed", message="Couldn't start Shyft's run (" + type(problem).__name__ + ").")
+    if _stop.is_set() or not _mine():   # Stop (or Quit) came while the process was starting (Sphinx, Dec 1):
+        process.terminate()               # stop() found no process yet, so end it here. After this line,
+                                          # stop() finds it and ends it itself.
     notice, in_notice, last_words, finished = [], False, "", False
     zippy_seen, done = set(), 0
-    for line in _process.stdout:
+    for line in process.stdout:
         line = line.rstrip("\n")
         if line.startswith("WHERE YOUR FILES ARE"):
             in_notice = True
@@ -184,12 +222,19 @@ def _follow(command):
             _set(done=done)
         elif line.startswith("Done. Total "):
             finished = True
+        elif RUN_LINE.match(line):
+            _set(run_id=RUN_LINE.match(line).group(1))
+        elif line.startswith(SAVED):
+            _set(review=True)
+        elif line.startswith(NO_REVIEW):
+            last_words = line.strip()
+            _set(review=False)
         elif line.strip():
             last_words = ours(line.strip()) or last_words   # the latest of our lines; others never replace it
         _set(seconds=round(time.time() - snapshot().get("started", time.time())))
-    _process.wait()
-    _process.stdout.close()
-    _process_end(finished, last_words)
+    process.wait()
+    process.stdout.close()
+    _process_end(finished, last_words, process)
 
 
 def ours(line):
@@ -202,12 +247,19 @@ def ours(line):
     return line if line.startswith(OURS) else ""
 
 
-def _process_end(finished, last_words):
+def _process_end(finished, last_words, process=None):
     global _process
-    _process = None
-    if _stop.is_set():
+    if _process is process:   # only this job's own process: a newer job keeps its own
+        _process = None
+    if not _mine() or _stop.is_set():   # stopped (and maybe replaced by a newer job): nothing more to say
         return
-    if finished:
-        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved.")
+    if finished and snapshot().get("review"):
+        with _lock:
+            if _mine():
+                _last_review["run_id"] = _job.get("run_id")
+        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved yet: their suggestions are ready for you.")
+    elif finished:   # finished, but no review: the team's own words for why, if it printed them
+        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved. "
+             + (last_words if last_words else "There is no review for this run."))
     else:   # the team's own words for why it stopped (a cap, the cloud lock, Ollama gone)
         _set(state="failed", message=(("The run stopped: " + last_words) if last_words else UNKNOWN_STOP) + " Nothing was moved.")

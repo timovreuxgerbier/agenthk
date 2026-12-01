@@ -58,12 +58,13 @@ function liveSpec(s) {
 
 // The review screen: the newest real review, found by Shyft's own records (stage 0.3), not a file in ui/.
 // No review yet: the screens keep the made-up sample and say "Sample data".
-function liveReview() {
+function liveReview(cb) {   // cb(true) when this run's review is loaded, cb(false) when there is none
   liveGet("/api/review", function (review) {
-    if (!review || !review.items) return;
+    if (!review || !review.items) return cb && cb(false);
     window.SAMPLE_REVIEW = review;
-    window.SAMPLE_PREVIEWS = {};          // pictures come in a later stage; until then no picture, never a wrong one
+    window.SAMPLE_PREVIEWS = {};          // stage 3: pictures come one at a time from the server (live_review.js)
     window.REVIEW_SOURCE = "Real run";
+    if (cb) cb(true);
   });
 }
-if (LIVE) liveReview();
+// Stage 3: a review is asked for only after a run finished here (live_jobs.js), never on opening.
