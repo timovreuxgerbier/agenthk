@@ -34,9 +34,12 @@ function liveSend(path, body, cb) {
     .then(function (j) { cb(j); }, function (why) { cb(null, typeof why === "string" ? why : "Shyft didn't answer. Is its window still open?"); });
 }
 
-function liveName(id) {   // an item's name from the review, for "what wasn't done"
+function liveName(id) {   // an item's name from the review, for "what wasn't done" and Undo's lists
   var it = (SAMPLE_REVIEW.items || []).filter(function (x) { return x.id === id; })[0];
-  return it ? it.file : "A screenshot";
+  if (!it) return "A screenshot";
+  if (it.state === "locked")   // contract section 4, rule 1: a locked one by its kind and date, never its name
+    return (KIND_COPY[it.kind] || KIND_COPY.gate_error) + " Taken " + niceDate(it.file_date) + ".";
+  return it.file;
 }
 
 // The last screen of the review, live: offer to make the changes (or nothing, if nothing was decided).

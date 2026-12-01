@@ -122,9 +122,9 @@ def make_handler(key, host):
                 return self._send(403, {"error": "Not allowed."})
             path = urlsplit(self.path).path
             if path == "/api/quit":   # stops any job first, so nothing keeps running unseen
-                with review_api.lock():   # never in the middle of an Apply or Undo (its receipt is written last)
-                    jobs.stop()
-                    self._send(200, {"bye": True})
+                review_api.hold_for_good()   # after any Apply or Undo (its receipt is written last), and keeps it
+                jobs.stop()
+                self._send(200, {"bye": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return None
             if path in ("/api/get-ready", "/api/run"):
@@ -180,8 +180,8 @@ def on_window_close():
 
     def handler(event):
         if event in (2, 5, 6):   # the window closed, a log off, a shut down
-            with review_api.lock():
-                jobs.stop()
+            review_api.hold_for_good()   # after any Apply or Undo, and never let go: the program is ending
+            jobs.stop()
             return False         # then let Windows end the program as usual
         return False             # Ctrl+C: Python's own KeyboardInterrupt handles it
     keep = handler_type(handler)
@@ -201,9 +201,9 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        with review_api.lock():   # never ends in the middle of an Apply or Undo
-            jobs.stop()   # closing the window stops a download or a run too
-            server.server_close()
+        review_api.hold_for_good()   # never ends in the middle of an Apply or Undo, and none starts now
+        jobs.stop()   # closing the window stops a download or a run too
+        server.server_close()
     print("Shyft stopped.")
 
 

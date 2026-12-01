@@ -72,6 +72,7 @@ class Base(unittest.TestCase):
             pass
         self.server.server_close()
         jobs._last_review["run_id"] = None
+        review_api._held_for_good.clear()
         if self.saved[0] is None:
             sys.modules.pop("harness.app_calls", None)
             if hasattr(harness, "app_calls"):
@@ -183,6 +184,32 @@ class Quit(Base):
         start = time.time()
         self.assertEqual(self.ask("/api/quit", b"")[0], 200)
         self.assertGreaterEqual(time.time() - start, 0.8)
+
+    def test_after_quit_no_new_apply_can_start(self):   # Sphinx, #25: keep the lock until the program ends
+        self.assertEqual(self.ask("/api/quit", b"")[0], 200)
+        got = []
+        t = threading.Thread(target=lambda: got.append(self.calls.LOCK.acquire(blocking=False)))
+        t.start(); t.join()
+        self.assertEqual(got, [False])
+
+    def test_holding_twice_never_waits(self):          # Quit, then the end of main or the window closing
+        review_api.hold_for_good()
+        t = threading.Thread(target=review_api.hold_for_good)
+        t.start(); t.join(timeout=2)
+        self.assertFalse(t.is_alive())
+
+
+class LockedNames(unittest.TestCase):   # Sphinx, #25: a locked screenshot by its kind and date, never its name
+    def test_results_and_undo_lists(self):
+        js = (shyft_app.UI / "live_review.js").read_text(encoding="utf-8")
+        name = js[js.index("function liveName"):js.index("\n}", js.index("function liveName"))]
+        locked = name[name.index('if (it.state === "locked")'):name.index("return it.file")]
+        self.assertIn("KIND_COPY[it.kind]", locked); self.assertIn("niceDate(it.file_date)", locked)
+        self.assertNotIn("it.file)", locked)
+
+    def test_locked_folder_screen(self):
+        js = (shyft_app.UI / "locked.js").read_text(encoding="utf-8")
+        self.assertNotIn("it.file)", js); self.assertNotIn("it.file +", js)
 
 
 if __name__ == "__main__":

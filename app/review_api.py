@@ -9,6 +9,7 @@
 #   - Apply and Undo wait while Shyft is busy downloading or sorting, and a run waits for them.
 
 import json
+import threading
 
 from app import jobs
 
@@ -38,9 +39,24 @@ class _NoLock:   # code from before stage 0.4: nothing can be in the middle of a
 
 
 def lock():
-    """The lock Apply and Undo share. Quit and closing the window take it first (Sphinx, stage 0.4)."""
+    """The lock Apply and Undo share (Sphinx, stage 0.4)."""
     c = calls()
     return c.LOCK if c is not None else _NoLock()
+
+
+_ending = threading.Lock()
+_held_for_good = []
+
+
+def hold_for_good():
+    """For Quit and closing the window: wait for an Apply or Undo to finish, then keep the lock until the
+    program ends, so no new Apply can start and be cut off by the exit (Sphinx, #25 review). The first
+    caller takes it; later callers (Quit, then the end of main, or the window closing) don't wait again."""
+    with _ending:
+        if not _held_for_good:
+            held = lock()
+            held.__enter__()   # taken and never let go: the program is ending
+            _held_for_good.append(held)
 
 
 def review(read_review):
