@@ -219,6 +219,21 @@ class StopThenRunAgain(Base):   # found on Python 3.15: a stopped run ending lat
         self.assertEqual(jobs.review_run(), "r1")
 
 
+class ShortRun(Base):   # Timo, Dec 1: "Short run: 7 of the 91 made-up screenshots" for the recording
+    def test_seven_reaches_run_py_and_the_job_says_short(self):
+        script = Path(self.folder.name) / "short.py"
+        script.write_text('import sys\nif sys.argv[1:] == ["gemma4:e2b-it-q4_K_M", "7", "--zippy", "gemma4:e4b-it-q4_K_M", "--review"]:\n'
+                          '    print("Done. Total 1.0 seconds. Trace saved to trace.jsonl")\n', encoding="utf-8")
+        jobs.RUN = str(script)
+        started, job = jobs.sort(jobs.SHORT)
+        self.assertTrue(job["short"])
+        self.assertEqual(wait_until_idle()["state"], "done")   # only finishes when given exactly these words
+
+    def test_all_is_still_all(self):
+        jobs.sort(); job = wait_until_idle()
+        self.assertEqual(job["state"], "done", job["message"]); self.assertFalse(job["short"])
+
+
 class OnlyOurWords(Base):   # Sphinx's review of #20: a crash's last line can hold an address or Rick's words
     def ending(self, text):
         script = Path(self.folder.name) / "ending.py"
@@ -328,6 +343,23 @@ class Endpoints(Base):
             self.assertEqual(self.post(path, key=False), 403, path)
             self.assertEqual(self.post(path, origin=False), 403, path)
         self.assertNotEqual(jobs.snapshot().get("state"), "running")
+
+    def test_run_takes_seven_or_nothing(self):
+        req = lambda body: self.post_body("/api/run", body)
+        self.assertEqual(req(b'{"count": 8}'), 400)
+        self.assertEqual(req(b'{"count": "all"}'), 400)
+        self.assertEqual(req(b'{"count": 7}'), 200)
+        jobs.stop(); wait_until_idle()
+
+    def post_body(self, path, body):
+        import urllib.request, urllib.error
+        r = urllib.request.Request(self.base + path, method="POST", data=body,
+                                   headers={"X-Shyft-Key": self.key, "Origin": self.base})
+        try:
+            with urllib.request.urlopen(r, timeout=10) as answer:
+                return answer.status
+        except urllib.error.HTTPError as e:
+            e.close(); return e.code
 
     def test_run_then_busy_then_quit_stops_it(self):
         self.stand_in("done", 2)

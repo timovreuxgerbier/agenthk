@@ -52,8 +52,32 @@ function liveGetReady() {
 }
 
 // ---- Sorting: the made-up test screenshots ----
+var liveCount = null;   // the short run (7) or all (null), as the person chose: "Start again" keeps it
+
+// Before a run: how many? Two answers that look the same (Timo, Dec 1: a short run for the recording).
+function liveSortChoice() {
+  show("s-sorting");
+  var title = document.getElementById("sort-title"), sub = document.getElementById("sort-sub");
+  ["sort-stop", "sort-again", "sort-review"].forEach(function (id) { document.getElementById(id).hidden = true; });
+  document.getElementById("sort-fill").style.width = "0%";
+  document.getElementById("sort-count").textContent = ""; document.getElementById("sort-notice").textContent = "";
+  title.textContent = SHORT_COPY.ask; sub.textContent = SHORT_COPY.why;
+  document.querySelector("#s-sorting .track").style.visibility = "hidden";   // nothing has started yet
+  document.getElementById("sort-later").textContent = "Back";
+  var row = document.getElementById("sort-choice");
+  row.textContent = ""; row.style.display = "flex";   // .row's own display would override "hidden"
+  [[7, SHORT_COPY.short], [null, SHORT_COPY.all]].forEach(function (c) {
+    var b = liveEl("button", "", c[1]);
+    b.onclick = function () { liveCount = c[0]; liveSort(); };
+    row.appendChild(b);
+  });
+  title.setAttribute("tabindex", "-1"); title.focus();   // neither answer is chosen for the person
+}
+
 function liveSort() {
   show("s-sorting");
+  document.getElementById("sort-choice").style.display = "none";
+  document.querySelector("#s-sorting .track").style.visibility = "visible";
   var title = document.getElementById("sort-title"), sub = document.getElementById("sort-sub"),
       fill = document.getElementById("sort-fill"), count = document.getElementById("sort-count"),
       notice = document.getElementById("sort-notice"), review = document.getElementById("sort-review");
@@ -61,9 +85,9 @@ function liveSort() {
   again.hidden = true; again.onclick = liveSort;   // Sphinx, Dec 1: after a stop, a way forward right here
   review.hidden = true; fill.style.width = "0%"; count.textContent = ""; notice.textContent = "";
   title.textContent = "Getting ready to look";
-  sub.textContent = "On this computer, made-up test screenshots only. Nothing is moved, renamed or deleted.";
+  sub.textContent = (liveCount ? SHORT_COPY.label + ". " : "On this computer, made-up test screenshots only. ") + "Nothing is moved, renamed or deleted.";
   document.getElementById("sort-later").textContent = "Back to start";
-  livePost("/api/run", function (job, why) {
+  liveSend("/api/run", liveCount ? JSON.stringify({ count: liveCount }) : "{}", function (job, why) {
     if (!job) {   // e.g. the cloud is on: fix it, then try again here
       title.textContent = "Shyft can't start yet"; sub.textContent = why;
       again.textContent = "Try again"; again.hidden = false; again.focus(); return;

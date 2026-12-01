@@ -172,7 +172,10 @@ def model_check():
     return None, status
 
 
-def sort():
+SHORT = 7   # the short run (Timo, Dec 1): the 7 newest made-up screenshots. 7 or fewer stays under the call cap (Sphinx).
+
+
+def sort(count=None):
     """Start run.py with the two measured builds, by the names they are under (found by id, D27) on the made-up test set. Refuses, in plain
     words, when a run couldn't work: the wrong set loaded, models missing, the cloud on."""
     if loaded_set() != "synthetic":
@@ -182,9 +185,10 @@ def sort():
     if why:
         return False, why
     zippy, rick = (m["name"] for m in status["models"])   # the name each measured build is under (found by id)
-    command = [sys.executable, "-u", RUN, rick, "all", "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
+    how_many = str(SHORT) if count == SHORT else "all"   # anything else is refused by the server before this
+    command = [sys.executable, "-u", RUN, rick, how_many, "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
     started = _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
-                  notice=[], seconds=0, run_id=None, review=None)
+                  notice=[], seconds=0, run_id=None, review=None, short=count == SHORT)
     if started[0]:
         with _lock:
             _last_review["run_id"] = None   # a new run replaces the review: the old one is never shown again

@@ -146,8 +146,17 @@ def make_handler(key, host):
                 self._send(200, {"bye": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return None
-            if path in ("/api/get-ready", "/api/run"):
-                started, answer = (jobs.get_ready if path == "/api/get-ready" else jobs.sort)()
+            if path == "/api/run":   # {"count": 7} for the short run (Timo, Dec 1); nothing for all
+                try:
+                    count = json.loads(body.decode("utf-8")).get("count") if body else None
+                except (ValueError, AttributeError):
+                    count = "unreadable"
+                if count not in (None, jobs.SHORT):
+                    return self._send(400, {"error": "Shyft runs all the made-up screenshots, or " + str(jobs.SHORT) + "."})
+                started, answer = jobs.sort(count)
+                return self._send(200, answer) if started else self._send(409, {"error": answer})
+            if path == "/api/get-ready":
+                started, answer = jobs.get_ready()
                 return self._send(200, answer) if started else self._send(409, {"error": answer})
             if path == "/api/apply":
                 if not body:

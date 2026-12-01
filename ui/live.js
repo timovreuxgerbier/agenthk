@@ -67,7 +67,7 @@ function liveReview(cb) {   // cb(true) when this run's review is loaded, cb(fal
     if (!review || !review.items) return cb && cb(false);
     window.SAMPLE_REVIEW = review;
     window.SAMPLE_PREVIEWS = {};          // stage 3: pictures come one at a time from the server (live_review.js)
-    window.REVIEW_SOURCE = "Real run";
+    window.REVIEW_SOURCE = liveCount ? SHORT_COPY.label : "Real run";   // a short run says so on every card
     if (cb) cb(true);
   });
 }

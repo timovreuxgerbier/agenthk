@@ -61,3 +61,5 @@ html.in-app .chrome span,html.in-app .chrome p{display:none}
 #s-note .preview{min-height:240px}
 #s-note .rgrid{align-items:start}
 #s-note h1{font-size:26px;line-height:1.25;margin:0}
+/* A heading that takes focus on purpose (so no answer looks chosen) needs no focus frame. */
+h1[tabindex="-1"]:focus{outline:none}
