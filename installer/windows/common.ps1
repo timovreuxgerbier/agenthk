@@ -1,8 +1,8 @@
-# common.ps1 - shared settings and helpers for the Windows tester kit (kit 2).
+# common.ps1 - shared settings and helpers for Shyft for Windows (the kit: install, open, test, remove).
 # Must work in Windows PowerShell 5.1 (what Windows ships). Keep this file plain ASCII:
 # 5.1 misreads other characters in files without a BOM.
 
-$KitVersion = "kit 3.3"
+$KitVersion = "kit 4"
 $CodeCommit = "524117b648f9cbf0db445e4c43855dc028b19763"   # the ONE version of Shyft this kit tests (main, Nov 27: cloud lock, where-checks, Nook, records)
 $CodeZipPattern = "agenthk-$($CodeCommit.Substring(0, 7))*.zip"   # GitHub "Download ZIP" of that commit, kept in files/
 # Decision D27 (Nov 25): exactly these two model builds on every platform, checked by id after install.
@@ -13,7 +13,7 @@ $Models     = [ordered]@{ $Zippy = 6.6; $Rick = 4.6 }      # GB. Zippy's, then R
 $ModelIds   = @{ $Zippy = "dc35e8d9c606"; $Rick = "b37049369adf" }   # the ID column of "ollama list"
 $OllamaGB   = 4                                         # Ollama's docs: at least 4 GB for its own install
 $MarginGB   = 2
-$Tests      = "tests.test_execute tests.test_golden tests.test_naming tests.test_caps tests.test_gate tests.test_two_models tests.test_cost tests.test_batch tests.test_server tests.test_zoom tests.test_requirements tests.test_check_misses tests.test_cloud_lock tests.test_sync_check tests.test_disk_check tests.test_where_check tests.test_home tests.test_records" -split " "   # 169 tests (main 524117b)
+$Tests      = "tests.test_app_calls tests.test_app_refused tests.test_attack_score tests.test_batch tests.test_caps tests.test_check_misses tests.test_cloud_lock tests.test_cost tests.test_disk_check tests.test_execute tests.test_gate tests.test_golden tests.test_home tests.test_layouts_score tests.test_naming tests.test_printed_lines tests.test_read_score tests.test_records tests.test_requirements tests.test_review_write tests.test_server tests.test_sync_check tests.test_two_models tests.test_undo tests.test_where_check tests.test_words_check tests.test_words_password tests.test_words_real tests.test_words_score tests.test_zoom app.test_shyft_app app.test_jobs app.test_review_api" -split " "   # 360 tests (main after #12-#25 merge)
 
 $ShyftHome  = Join-Path $HOME "Shyft"
 $KitDir     = Join-Path $env:LOCALAPPDATA "ShyftTesterKit"       # outside the Shyft folder, survives a failed install
@@ -96,4 +96,16 @@ function Test-HaveBuild($ol, $m) {   # the measured build is here under any name
 function Test-Model($ol, $m) {
   foreach ($line in (& $ol list 2>$null | Select-Object -Skip 1)) { if ((("$line").Trim() -split "\s+")[0] -eq $m) { return $true } }
   return $false
+}
+# Processes, by a piece of their command line (Windows' own list). Tests on other systems replace this.
+function Get-ShyftProcesses($name, $piece) {
+  @(Get-CimInstance Win32_Process -Filter "Name='$name'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($piece) })
+}
+function Find-Edge {
+  foreach ($p in @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+                   "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")) { if ($p -and (Test-Path $p)) { return $p } }
+  $c = Get-Command msedge -ErrorAction SilentlyContinue
+  if ($c) { return $c.Source }
+  return $null
 }

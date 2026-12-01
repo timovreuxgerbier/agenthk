@@ -8,6 +8,10 @@ var LIVE = (function () {
   var m = /[?&]k=([A-Za-z0-9_-]+)/.exec(location.search);
   return location.protocol === "http:" && location.hostname === "127.0.0.1" && m ? { key: m[1] } : false;
 })();
+if (LIVE) {   // stage 4: in Shyft's own window, its own title, and no pretend window frame (one title bar, Windows')
+  document.title = "Shyft";
+  document.documentElement.classList.add("in-app");
+}
 
 // Ask the server. cb(answer) on success, cb(null, why) if it couldn't answer.
 function liveGet(path, cb) {

@@ -304,3 +304,27 @@ class D38(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Launcher(unittest.TestCase):   # stage 4: the kit's launcher starts the app with --launcher
+    def test_first_line_is_the_address_and_quit_ends_it(self):
+        import subprocess
+        app = Path(__file__).resolve().parent / "shyft_app.py"
+        p = subprocess.Popen([sys.executable, "-u", str(app), "--launcher"], stdout=subprocess.PIPE, text=True,
+                             cwd=str(checks.ROOT))
+        try:
+            line = p.stdout.readline().strip()
+            self.assertTrue(line.startswith(shyft_app.LAUNCHER_LINE), line)
+            address = line[len(shyft_app.LAUNCHER_LINE):]
+            self.assertIn("127.0.0.1:", address); self.assertIn("?k=", address)
+            origin = address.split("/index.html")[0]
+            req = urllib.request.Request(origin + "/api/quit", method="POST", data=b"",
+                                         headers={"X-Shyft-Key": address.split("?k=")[1], "Origin": origin})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                self.assertEqual(r.status, 200)
+            self.assertEqual(p.wait(timeout=15), 0)   # the program really ended
+        finally:
+            if p.poll() is None:
+                p.kill()
+            p.stdout.close()
+

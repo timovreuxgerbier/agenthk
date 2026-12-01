@@ -1,5 +1,5 @@
 # install.ps1 - started by "1 Install Shyft.bat". Safe to run again: it skips what's done.
-# Writes down everything it brings (record.txt), so "3 Remove Shyft" takes away only that.
+# Writes down everything it brings (record.txt), so "2 Remove Shyft" takes away only that.
 $ScriptName = "1 Install"
 . (Join-Path $PSScriptRoot "common.ps1")
 . (Join-Path $PSScriptRoot "results.ps1")
@@ -149,6 +149,28 @@ if (Test-Path $uiZip) {
   catch { Warn "Couldn't unpack Shyft's screens. The test still works, but won't open the results page."; Note "shyft_ui.zip didn't unpack" }
 } else { Warn "Shyft's screens (shyft_ui.zip) are missing. The test still works, but won't open the results page."; Note "shyft_ui.zip missing" }
 
+# Stage 4: Shyft's launcher goes into the Shyft folder (so the kit folder can be deleted), and a Shyft icon
+# goes on the Desktop. The icon is recorded, so Remove takes it back.
+$launch = Join-Path $ShyftHome "launcher"
+New-Item -ItemType Directory -Force -Path $launch | Out-Null
+foreach ($f in @("open_shyft.ps1", "common.ps1", "Open Shyft.vbs", "shyft.ico")) { Copy-Item (Join-Path $PSScriptRoot $f) $launch -Force }
+$icon = Join-Path ([Environment]::GetFolderPath("Desktop")) "Shyft.lnk"
+if (-not ([Environment]::GetFolderPath("Desktop"))) { $icon = Join-Path (Join-Path $HOME "Desktop") "Shyft.lnk" }
+if ((Test-Path $icon) -and -not (@(Get-Record "shortcut") -contains $icon)) { Warn "There's already a 'Shyft' icon on your Desktop that the kit didn't make, so it was left alone." }
+else {
+  try {
+    Add-Record "shortcut" $icon
+    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($icon)
+    $lnk.TargetPath = Join-Path $env:WINDIR "System32\wscript.exe"
+    $lnk.Arguments = '"' + (Join-Path $launch "Open Shyft.vbs") + '"'
+    $lnk.WorkingDirectory = $launch
+    $lnk.IconLocation = (Join-Path $launch "shyft.ico") + ",0"
+    $lnk.Description = "Open Shyft"
+    $lnk.Save()
+    Ok "A Shyft icon is on your Desktop"
+  } catch { Warn "Couldn't put a Shyft icon on your Desktop."; Note "Desktop icon not made" }
+}
+
 Write-Host "    Running Shyft's own checks (about a minute)..."
 Push-Location $ShyftHome
 & $py -m unittest @Tests 2>&1 | ForEach-Object { Line-Text $_ } | Set-Content -Path (Join-Path $Out "install_check.txt")
@@ -157,5 +179,6 @@ if ($code -eq 0) { Ok "All checks passed" } else { Warn "Some checks failed. Tha
 
 Write-Host ""
 Write-Host "Shyft is installed." -ForegroundColor Green
-Write-Host "Next: double-click '2 Run the Shyft test'."
+Write-Host "Open it with the Shyft icon on your Desktop. Closing Shyft's window closes Shyft completely."
+Write-Host "(Testing for the Shyft team? Use 'Run the Shyft test' in the 'For testers' folder.)"
 Wait-Enter "Press Enter to close"
