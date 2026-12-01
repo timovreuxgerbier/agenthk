@@ -129,6 +129,46 @@ or payment record. I stopped reading it." The model never writes a sentence a us
   to the team first. Off by default.
 - A "probably done its job" group: old file + a kind that expires (age rule, not built).
 
+## 6. The calls (S28, stage 0.4) — what the app asks our code to do (fixed)
+
+The shapes above do not change: this is still contract 0.2. `review.json` is in the same
+place and has the same fields.
+
+**A run writes its own review** only when it is started with the word `--review`
+(`run.py RICK all --zippy ZIPPY --review`, or a number instead of `all`). The made-up set must
+be loaded; the word is checked before any model call. The review holds every screenshot that
+run finished. Each such run gets its own folder of copies; the app never needs to know where.
+Two more printed lines exist, at the end of such a run: `Review saved: N screenshot(s), …` or
+`No review: <why>.` A stopped run writes no review, so the old `review.json` stays: compare
+`run_id` with the id in the run's first line (`Run <id>: N screenshot(s), …`).
+
+All four calls are in `harness/app_calls.py`, act on the **newest** review, and take no
+folder, path or file name. What comes back holds ids, counts and plain words.
+
+| Call | Gives back |
+|---|---|
+| `review_picture(item_id, show_locked=False)` | `(bytes, "png" or "jpg")`, or `None`: not in the review, changed since the review, or locked and not asked for with `show_locked=True`. After an apply, a changed item has no picture under its id. |
+| `apply_decisions(decisions)` | `{"stopped", "recorded", "run_id", "counts": {"renamed", "moved", "kept", "skipped", "not_done"}, "already_applied", "not_done": [{"id", "note"}], "can_undo"}` |
+| `can_undo()` | `True` when there is something to put back. |
+| `undo_last()` | `{"nothing_to_undo", "put_back", "left_alone": [{"id", "note"}], "not_yet": [{"id", "note"}], "can_undo"}` |
+
+Rules the screens can rely on (Sphinx, S28):
+
+1. **Nothing changed** is always an exception, `app_calls.Refused`, with words for a person:
+   wrong run, wrong contract, unknown items, no review, a review or receipt that can't be
+   read, or `Already applied. Undo first to change your mind.`
+2. **While there is something to undo, apply only does what isn't done yet** (the `not_done`
+   list). When nothing is left it is refused, as above. With nothing to undo, apply is open.
+3. **Undo puts back everything applied to this review, in one call.** If the computer won't
+   let one file be moved back, it is in `not_yet` and `can_undo` stays `True`: ask again.
+4. **A stop partway is an answer, not an error:** `stopped` is `True`, the counts say what
+   changed, and `not_done` names the rest. If `recorded` is `False`, Shyft could not write its
+   receipt: show `note` and offer nothing else.
+5. **One apply or undo at a time.** They share `app_calls.LOCK`. Quit must take that lock
+   first (`with app_calls.LOCK:`), so the program never ends in the middle of a change.
+6. Ids are the same from run to run for the same file; a decision is still refused if its
+   `run_id` is not the review's.
+
 ## Changes from v0.1
 
 1. `kind`: 9 kinds, not 8, and `gate_error` is listed as a value.

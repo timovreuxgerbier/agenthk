@@ -12,6 +12,8 @@
 #                                       S14: the old order (Zippy, Pip, Zippy, Pip...).
 #                                       Without it, "all" runs go in chunks of 50: Zippy
 #                                       looks at the chunk, then Pip (harness/batch.py).
+#   python3 run.py gemma4:e2b 5 --review
+#                                       S28: this run also writes review.json and its own copies.
 #   python3 run.py score                compare the latest run against golden/golden.csv
 #   python3 run.py score RUN_ID         compare an older run (its id is in the trace)
 #   python3 run.py cost                 S11: time + tokens + cloud estimate, latest run
@@ -22,12 +24,13 @@
 import sys
 import time
 
-from harness import schema, prefilter, context, trace, caps, gate, pipeline, batch, where_check, records
+from harness import schema, prefilter, context, trace, caps, gate, pipeline, batch, where_check, records, review_write
 
 # Windows terminals default to a code page that crashes on emoji in model output.
 sys.stdout.reconfigure(encoding="utf-8")
 
 ONE_BY_ONE = "--one-by-one"
+REVIEW = "--review"   # S28 (D83): only a run started with this word writes a review
 
 
 def batch_caps():
@@ -52,7 +55,9 @@ def _one_by_one(files, model, zippy_model, texts, copies, limits, run_id):
             return
 
 
-def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=False):
+def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=False, review=False):
+    if review and review_write.stop_before():   # asked before any model call
+        return
     zippy_model = zippy_model or model
     texts = {"pip": context.read_spec(), "zippy": gate.read_instructions()}
     for file_name, text in (("spec.md", texts["pip"]), ("zippy.md", texts["zippy"])):
@@ -95,13 +100,15 @@ def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=Fal
     print("Done. Total " + str(round(time.time() - run_start, 1)) + " seconds. Trace saved in "
           + records.where_words("Shyft's code folder") + ".")   # S21: the home, or where it was before 0.3
     print(limits.summary())
+    if review:
+        review_write.after_run(run_id)
 
 
 def read_args(args):
     """Turn the words after run.py into (pip_model, zippy_model, max_files, batch_mode).
     --zippy MODEL may appear anywhere; without it Zippy uses Pip's model (as before S10).
     --one-by-one is read in main(), so this keeps returning four things."""
-    args = [word for word in args if word != ONE_BY_ONE]
+    args = [word for word in args if word not in (ONE_BY_ONE, REVIEW)]
     zippy_model = None
     if "--zippy" in args:
         at = args.index("--zippy")
@@ -135,7 +142,7 @@ def main():
     except ValueError as problem:
         print(problem)
         return
-    propose(model, max_files, batch_mode, zippy_model, ONE_BY_ONE in args)
+    propose(model, max_files, batch_mode, zippy_model, ONE_BY_ONE in args, REVIEW in args)
 
 
 if __name__ == "__main__":
