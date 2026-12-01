@@ -107,3 +107,16 @@ never `note`.
 - Which control starts it: "Turn into text" on one review item, or its own button.
 - The question stays as ruled in D74 until Raaghavi rewords it:
   "Does this show a password, card, bank, ID or sign-in screen?"
+
+## Making the Nook from Setup: `harness/nook_calls.py` (S30, Ana's finding)
+
+A note needs a Nook, and before this only the terminal command could make one.
+
+| Call | Gives back |
+|---|---|
+| `nook_state()` | `{"state", "words", "question", "yes", "no"}`. `state`: `"ready"`, `"offer"` (show `words`, then `question` with the two answers) or `"cannot"` (show `words` only). Changes nothing. Never raises. |
+| `make_nook()` | `{"made", "lines"}`: plain words, the user folder written as "your user folder". Makes only what `nook_state()` offered. |
+
+- Shyft never proposes a place that fails the OneDrive check (S20, D34). Inside OneDrive, or where
+  Shyft couldn't check, the app offers nothing and says why. Choosing another place stays a terminal job.
+- Words marked PLACEHOLDER in `harness/nook_calls.py` are Raaghavi's to rewrite.
