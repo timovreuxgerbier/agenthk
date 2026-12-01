@@ -2,22 +2,21 @@
 #
 #   python3 apply.py              use the newest decisions*.json in your Downloads folder
 #   python3 apply.py PATH         use that decisions file
-#   python3 apply.py undo         put back everything the last apply changed
+#   python3 apply.py undo         put back everything the applies to the newest review changed
 #
-# It works ONLY on the demo folder (demo/), which dev/make_review.py fills with copies
-# of a synthetic run's screenshots. The test sets are never touched.
+# It works ONLY on copies: the newest review's own folder, demo/<run id>/, which a --review run
+# fills with copies of the made-up screenshots (S28). The test sets are never touched.
 # Renames and moves only. Nothing is ever deleted or overwritten. Every change is
-# checked and written to a receipt. S21 (0.3): review.json and the receipts are kept in the
-# home (Nook), via harness/records.py; with no home, where they were (demo/).
+# checked and written to a receipt. S28 (0.4): this is the terminal way into the same calls
+# Ana's app makes (harness/app_calls.py), so there is one way to apply and undo, not two.
 
 import json
 import sys
 from pathlib import Path
 
-from harness import execute, records, schema, undo
+from harness import app_calls, records
 
 sys.stdout.reconfigure(encoding="utf-8")
-DEMO = schema.ROOT / "demo"
 
 
 def newest_download():
@@ -26,46 +25,65 @@ def newest_download():
     return found[-1] if found else None
 
 
-def load(path, what):
+def names():
+    """id -> the file's name, for the terminal only. A locked file is never named."""
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        sys.exit("Stopped, nothing changed: could not read the " + what + " at " + str(path))
+        review = json.loads(records.review_to_read().read_text(encoding="utf-8"))
+        return {item["id"]: item["file"] if item["state"] != "locked" else "a locked file"
+                for item in review["items"]}
+    except (AttributeError, OSError, ValueError, KeyError):
+        return {}
+
+
+def show(entries, label):
+    known = names()
+    for entry in entries:
+        print("  " + label + ": " + known.get(entry["id"], "a file") + " - " + entry["note"])
 
 
 def run_apply(args):
-    review = records.review_to_read()
-    if review is None:
-        sys.exit("Stopped, nothing changed: no review.json. Run dev/make_review.py first.")
     source = Path(args[0]) if args else newest_download()
     if source is None:
         sys.exit("Stopped, nothing changed: no decisions*.json in your Downloads folder.\n"
                  "On the review page's last screen, click 'Download decisions.json'.")
     print("Decisions: " + str(source))
     try:
-        text, steps = execute.apply(DEMO, schema.ROOT, load(review, "review"),
-                                    load(source, "decisions file"))
-    except execute.Refused as problem:
+        decisions = json.loads(source.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        sys.exit("Stopped, nothing changed: could not read the decisions file at " + str(source))
+    try:
+        answer = app_calls.apply_decisions(decisions)
+    except app_calls.Refused as problem:
         sys.exit("Stopped, nothing changed: " + str(problem))
-    counts = {}
-    for step in steps:
-        counts[step["outcome"]] = counts.get(step["outcome"], 0) + 1
-    print("Renamed " + str(counts.get("renamed", 0)) + " · moved to To Be Deleted "
-          + str(counts.get("moved", 0)) + " · kept " + str(counts.get("kept", 0))
-          + " · not now " + str(counts.get("skipped", 0)) + " · not done "
-          + str(counts.get("not_done", 0)))
-    print("Receipt: " + str(text))
-    print("To put everything back:  python3 apply.py undo")
+    if not answer["recorded"]:
+        sys.exit(answer["note"])
+    counts = answer["counts"]
+    print("Renamed " + str(counts["renamed"]) + " · moved to To Be Deleted " + str(counts["moved"])
+          + " · kept " + str(counts["kept"]) + " · not now " + str(counts["skipped"])
+          + " · not done " + str(counts["not_done"])
+          + (" · already applied " + str(answer["already_applied"]) if answer["already_applied"] else ""))
+    show(answer["not_done"], "Not done")
+    if answer["stopped"]:
+        print("Shyft stopped partway. What it changed is in the receipt.")
+    if answer["not_done"]:
+        print("To try the ones not done:  python3 apply.py   (it only does what isn't done yet)")
+    if answer["can_undo"]:
+        print("To put everything back:    python3 apply.py undo")
 
 
 def run_undo():
-    lines, path = undo.undo_last(DEMO)
-    if lines is None:
-        print("Nothing to undo: every applied run has already been undone.")
+    try:
+        answer = app_calls.undo_last()
+    except app_calls.Refused as problem:
+        sys.exit("Stopped, nothing changed: " + str(problem))
+    if answer["nothing_to_undo"]:
+        print("Nothing to undo: nothing applied to the newest review is waiting to be put back.")
         return
-    for line in lines:
-        print("  " + line)
-    print("Undone. Receipt updated: " + str(path.with_suffix(".txt")))
+    print("Put back " + str(answer["put_back"]) + ".")
+    show(answer["left_alone"], "Left alone")
+    show(answer["not_yet"], "Not put back yet")
+    if answer["can_undo"]:
+        print("To try those again:  python3 apply.py undo")
 
 
 def main():
