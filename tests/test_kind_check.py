@@ -76,6 +76,29 @@ class OrdinaryPagesPass(unittest.TestCase):
                 self.assertEqual(kind(sentence), schema.GATE_CLEAR)
 
 
+class RulesV2(unittest.TestCase):
+    """v2 = v1 plus the wording v1 missed on made-up pages (S29). v1 is unchanged."""
+    MISSED_BY_V1 = {   # Claude's own sentences in the shape of the six, not Rick's words
+        "credentials": ["An account login or profile page with user details.", "A sign-in screen for a bank app."],
+        "private_message": ["A chat conversation with a client about a deadline.", "A message from Ana asking for files."],
+        "bank_or_payment": ["An invoice with billing and payment details."],
+        "official_document": ["A statement of work with terms."],
+    }
+
+    def test_v2_catches_what_v1_missed_and_v1_is_unchanged(self):
+        for expected, sentences in self.MISSED_BY_V1.items():
+            for sentence in sentences:
+                with self.subTest(sentence):
+                    self.assertEqual(kind_check.judge(sentence)["kind"], expected)
+                    self.assertEqual(kind_check.judge(sentence, v1=True)["kind"], schema.GATE_CLEAR)
+
+    def test_v2_only_adds(self):
+        for (k1, p1), (k2, p2) in zip(kind_check.RULES_V1, kind_check.RULES):
+            self.assertEqual(k1, k2)
+            self.assertEqual(p2[:len(p1)], p1)
+        self.assertNotEqual(kind_check.VERSION, kind_check.VERSION_V1)
+
+
 class WhatItReturns(unittest.TestCase):
     def test_never_rick_s_text(self):
         found = kind_check.judge("A login page; the password is Tulip#4471.", "acme-login")
