@@ -66,5 +66,8 @@
     "Whether Ollama swaps the two models cleanly on a 16 GB laptop. If not, OLLAMA_MAX_LOADED_MODELS=1 forces one at a time."
   ],
 
-  "revisit_if": "Fewer than 3 of the first 5 outside testers finish a full run on their own laptop by 2026-12-01. Then the floor shuts out people we can reach, and the one-model option for smaller laptops moves from a lead to the next build."
+  "revisit_if": "D95, ruled by Sphinx on 2026-12-02: the model choice is revisited once 3 outside testers on laptops with 16 GB of memory or more have run Shyft. How many of those 3 must finish a full run for the choice to stand: not set yet. Until the 3 have run, nothing said on Dec 8 claims Shyft runs on 'average laptops'.",
+  "revisit_if_count_to_pass": null,
+  "revisit_if_status": "As of 2026-12-03: 1 outside tester has run Shyft, on a 7.9 GB laptop, below the 16 GB floor. 0 of the 3.",
+  "revisit_if_previously": "D27 (2026-11-25), replaced by D95 because it could not be scored: fewer than 3 of the first 5 outside testers finish a full run on their own laptop by 2026-12-01. Then the floor shuts out people we can reach, and the one-model option for smaller laptops moves from a lead to the next build."
 }
