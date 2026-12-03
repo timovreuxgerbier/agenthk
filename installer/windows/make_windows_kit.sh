@@ -17,7 +17,7 @@ FOLDER="Shyft-Tester-Windows-kit$KIT"
 STAGE="$(mktemp -d)"; K="$STAGE/$FOLDER"; mkdir -p "$K/files"
 cp *.bat "READ ME FIRST.txt" "$K/"
 mkdir -p "$K/For testers" && cp "For testers/"*.bat "$K/For testers/"
-cp common.ps1 results.ps1 install.ps1 run_test.ps1 remove.ps1 open_shyft.ps1 "Open Shyft.vbs" shyft.ico ../shyft_synthetic_set.zip "$CODE" "$K/files/"
+cp common.ps1 results.ps1 install.ps1 run_test.ps1 remove.ps1 open_shyft.ps1 opening.ps1 "Open Shyft.vbs" shyft.ico ../shyft_synthetic_set.zip "$CODE" "$K/files/"
 # Shyft's screens, from the repo's ui/ folder (shown after the test). Not the landing page, never run data.
 UI=../../ui
 [ -f "$UI/index.html" ] && [ -f "$UI/results.js" ] || { echo "ui/index.html or ui/results.js is missing: run this from the repo."; exit 1; }

@@ -153,7 +153,7 @@ if (Test-Path $uiZip) {
 # goes on the Desktop. The icon is recorded, so Remove takes it back.
 $launch = Join-Path $ShyftHome "launcher"
 New-Item -ItemType Directory -Force -Path $launch | Out-Null
-foreach ($f in @("open_shyft.ps1", "common.ps1", "Open Shyft.vbs", "shyft.ico")) { Copy-Item (Join-Path $PSScriptRoot $f) $launch -Force }
+foreach ($f in @("open_shyft.ps1", "opening.ps1", "common.ps1", "Open Shyft.vbs", "shyft.ico")) { Copy-Item (Join-Path $PSScriptRoot $f) $launch -Force }
 $icon = Join-Path ([Environment]::GetFolderPath("Desktop")) "Shyft.lnk"
 if (-not ([Environment]::GetFolderPath("Desktop"))) { $icon = Join-Path (Join-Path $HOME "Desktop") "Shyft.lnk" }
 if ((Test-Path $icon) -and -not (@(Get-Record "shortcut") -contains $icon)) { Warn "There's already a 'Shyft' icon on your Desktop that the kit didn't make, so it was left alone." }

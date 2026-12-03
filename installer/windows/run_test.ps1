@@ -40,8 +40,12 @@ function Run-Step($label, [string[]]$pyArgs, $logName) {
   Say $label
   $log = $null; if ($logName) { $log = Join-Path $Out $logName; Remove-Item $log -ErrorAction SilentlyContinue }
   & $py @pyArgs 2>&1 | ForEach-Object { $s = Line-Text $_; Write-Host $s; if ($log) { Add-Content -Path $log -Value $s } }
-  if ($LASTEXITCODE -eq 0) { Ok "done"; return $true }
-  Warn "This step stopped. That's a result too."; Note "Step failed (exit code $LASTEXITCODE)"; return $false
+  $capped = $log -and (Select-String -Path $log -Pattern "^\s*Stopped before .+: (call|time) limit reached" -Quiet)
+  if ($LASTEXITCODE -eq 0 -and -not $capped) { Ok "done"; return $true }
+  # A cap ends run.py normally (it still says "Done."), so its own line is how a stop shows (Sophie's test, Dec 2)
+  Warn "This step stopped. That's a result too."
+  if ($capped) { Note "Step stopped at a call or time limit" } else { Note "Step failed (exit code $LASTEXITCODE)" }
+  return $false
 }
 function Run-Full($name, [string[]]$runArgs, $logName) {
   $since = Get-Date
@@ -66,7 +70,9 @@ function Show-Estimate($seconds) {
             Where-Object { $_ -match "^\s+Took ([\d.]+) seconds" } | ForEach-Object { [double]$Matches[1] })
   if ($took.Count -ge 3) {
     $mins = [math]::Ceiling(($seconds + 2 * 91 * $took[-1]) / 60)
-  } else { $mins = [math]::Ceiling($seconds / 3 * 91 * 2 / 60) }   # fallback: the old, cautious way
+  } else {   # fallback, cautious: the whole quick check's pace, over the screenshots it really finished
+    $mins = [math]::Ceiling($seconds / [math]::Max($took.Count, 1) * 91 * 2 / 60)
+  }
   $text = if ($mins -le 1) { "about 1 minute" } elseif ($mins -lt 90) { "about $mins minutes" } else { "about {0} hours" -f [math]::Round($mins / 60, 1) }
   Ok ("Quick check took {0} s. Rough estimate for the full test: {1}." -f [math]::Round($seconds), $text)
   Write-Host "    (A rough guess from 3 screenshots: the real test can be faster or slower.)"

@@ -6,9 +6,16 @@
 #      no tabs, no address bar, and none of the person's extensions or sidebars can read the review (D38).
 #   4. Closing that window closes Shyft completely: the app is asked to quit (it waits for any Apply or
 #      Undo to finish first), then Ollama started here is stopped. Nothing keeps running.
-# Problems are shown in a small message box: the person never sees a terminal.
+# Problems are shown in a small message box, on top: the person never sees a terminal.
+# One Shyft at a time (Sphinx, Dec 2): a second double-click never restarts Ollama or starts a second app.
+#   While the first is still opening, the second does nothing ("Opening Shyft" is already on screen);
+#   once Shyft's window is up, the second brings it to the front.
 # Must work in Windows PowerShell 5.1. Keep this file plain ASCII.
 $ScriptName = "Open Shyft"
+$first = $false
+$one = New-Object System.Threading.Mutex($true, "Local\ShyftOpening", [ref]$first)   # held until Shyft closes
+. (Join-Path $PSScriptRoot "opening.ps1")
+if ($first) { Show-Opening }   # straight away: before anything slow
 . (Join-Path $PSScriptRoot "common.ps1")
 $WindowDir   = Join-Path $ShyftHome "shyft_window"       # Shyft's own window profile: removed with the Shyft folder
 $LogFile   = Join-Path $KitDir "open_shyft.log"         # what happened, for the team: no user name or home path
@@ -18,12 +25,40 @@ function Log($t) {
   $line = (Get-Date -Format "yyyy-MM-dd HH:mm:ss") + "  " + ("$t".Replace($HOME, "~").Replace($env:USERNAME, "<user>"))
   try { Add-Content -Path $LogFile -Value $line -Encoding ASCII } catch { }
 }
-function Show-Message($text) {
+function Show-Message($text) {   # on top of every window, Shyft's own too (Sphinx, Dec 2: it opened behind)
   Log ("Message: " + $text)
+  Close-Opening
   try {
     Add-Type -AssemblyName System.Windows.Forms
-    [System.Windows.Forms.MessageBox]::Show($text, "Shyft") | Out-Null
+    $owner = New-Object System.Windows.Forms.Form
+    $owner.TopMost = $true; $owner.ShowInTaskbar = $false
+    [System.Windows.Forms.MessageBox]::Show($owner, $text, "Shyft") | Out-Null
+    $owner.Dispose()
   } catch { Write-Host $text }
+}
+function Show-Window($p) {   # bring Shyft's own window to the front; $false if Windows wouldn't
+  try {
+    Add-Type -Namespace Shyft -Name Win -MemberDefinition @"
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int how);
+[DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr h);
+"@
+    $h = (Get-Process -Id $p.ProcessId -ErrorAction Stop).MainWindowHandle
+    if ($h -eq [System.IntPtr]::Zero) { return $false }
+    if ([Shyft.Win]::IsIconic($h)) { [void][Shyft.Win]::ShowWindowAsync($h, 9) }   # 9: restore if minimised
+    return [Shyft.Win]::SetForegroundWindow($h)
+  } catch { return $false }
+}
+if (-not $first) {   # another double-click is already opening Shyft, or Shyft is open
+  $window = @(Get-ShyftProcesses "msedge.exe" $WindowDir | Where-Object { -not $_.CommandLine.Contains("--type=") })
+  if ($window.Count -gt 0) {
+    if (Show-Window $window[0]) { Log "Second double-click: Shyft's window brought to the front"; exit 0 }
+    Show-Message "Shyft is already open. Look for its window (the yellow, red and blue buddies)."; exit 0
+  }
+  # No window: the other one is opening Shyft, or has just closed it. Wait a moment to tell which.
+  try { $first = $one.WaitOne(3000) } catch [System.Threading.AbandonedMutexException] { $first = $true }
+  if (-not $first) { Log "Second double-click while Shyft was opening: nothing to do"; exit 0 }
+  Show-Opening   # Shyft had just closed: open it as usual
 }
 Log "---- ${KitVersion}: opening"
 $app = Join-Path $ShyftHome "app\shyft_app.py"
@@ -75,6 +110,7 @@ Log "The app is answering"
 Start-Process -FilePath $edge -ArgumentList ('--app="' + $address + '" --user-data-dir="' + $WindowDir + '" ' + $EdgeFlags)
 $seen = $false
 for ($i = 0; $i -lt 30 -and -not $seen; $i++) { Start-Sleep 1; $seen = @(Get-ShyftProcesses "msedge.exe" $WindowDir).Count -gt 0 }
+Close-Opening
 Log ("Window open: " + $seen)
 
 # 4. Wait for the window to close (two quiet checks in a row), or for the app to stop by itself.
@@ -97,3 +133,4 @@ if (-not $shyft.HasExited) {   # ask the app to quit: it finishes any Apply or U
 Get-ShyftProcesses "msedge.exe" $WindowDir | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 if ($serve) { Stop-Process -Id $serve.Id -Force -ErrorAction SilentlyContinue; Log "Ollama stopped" }
 Log "Closed"
+try { $one.ReleaseMutex() } catch { }   # the next double-click opens Shyft again
