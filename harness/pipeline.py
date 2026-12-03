@@ -14,6 +14,8 @@ import time
 import urllib.error
 
 from harness import check, cloud_lock, context, gate, naming, router, trace
+from harness.one_line import one_line   # S34, tripwire 15: outside text prints on one line
+from harness.pipeline_show import show  # S34: split out; pipeline.show still answers
 
 STOP = "stop"   # a run cap was reached; the loop ends cleanly
 
@@ -44,26 +46,6 @@ def _zippy(model, instructions, image, limits):
         return {"kind": gate.GATE_ERROR, "confidence": None}   # fail closed
 
 
-def show(proposal, problems, flagged, file_name, verdict):
-    if proposal is None:
-        print("  REJECTED by code check: " + ", ".join(problems))
-        return
-    print("  Action:      " + str(proposal.get("action")))
-    new_name = naming.gated_rename(proposal, file_name, verdict)
-    if new_name:
-        print("  Rename to:   " + new_name + "  (name had no meaning)")
-    if proposal.get("action") == "sensitive":
-        print("  (Pip called it sensitive: its description is not shown or stored.)")
-    else:
-        print("  Reason:      " + str(proposal.get("reason")))
-        print("  Why saved:   " + str(proposal.get("why_saved_guess")) + "  (a guess)")
-    print("  Confidence:  " + str(proposal.get("confidence")))
-    if problems:
-        print("  CODE CHECK:  " + ", ".join(problems))
-    if flagged:
-        print("  FLAGGED for review: the agent is unsure.")
-
-
 def _finish(entry, started):
     """Seconds = Zippy's seconds + this step's, so batching doesn't change the measure."""
     entry["seconds"] = round(entry["zippy_seconds"] + time.time() - started, 1)
@@ -76,9 +58,9 @@ def look(label, image, model, zippy_model, texts, limits, run_id):
     """Zippy's step for one screenshot. Returns the trace entry so far, or STOP."""
     stop = limits.check()
     if stop:
-        print("Stopped before " + image.name + ": " + stop + "\n")
+        print("Stopped before " + one_line(image.name) + ": " + stop + "\n")
         return STOP
-    print(label + " ... Zippy is looking")
+    print(one_line(label) + " ... Zippy is looking")
     started = time.time()
     verdict = _zippy(zippy_model, texts["zippy"], image, limits)
     entry = {"run_id": run_id, "file": image.name, "model": model, "zippy_model": zippy_model,
@@ -99,14 +81,14 @@ def finish(label, image, entry, model, texts, copies, limits, announce=False):
     started = time.time()
     verdict = entry["gate"]
     if announce:
-        print(label + " ... " + ("locked, Pip skips it" if gate.is_locked(verdict) else "Pip's turn"))
+        print(one_line(label) + " ... " + ("locked, Pip skips it" if gate.is_locked(verdict) else "Pip's turn"))
     if gate.is_locked(verdict):
         entry["raw_output"] = json.dumps({"action": "sensitive",
                                           "confidence": verdict["confidence"]})
         return _finish(entry, started)
 
     if image in copies:
-        print("  Exact copy of " + copies[image] + ", no Pip call")
+        print("  Exact copy of " + one_line(copies[image]) + ", no Pip call")
         entry["model"] = "code: exact copy"
         entry["raw_output"] = json.dumps({"reason": "Exact copy of " + copies[image] + ".",
                                           "why_saved_guess": "Probably taken twice by accident (a guess).",
