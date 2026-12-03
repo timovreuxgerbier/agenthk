@@ -29,6 +29,7 @@ import sys
 import time
 
 from harness import schema, prefilter, context, trace, caps, gate, pipeline, batch, where_check, records, review_write
+from harness.one_line import one_line
 from harness import run_ending
 from harness.run_args import ONE_BY_ONE, REVIEW, read_args
 
@@ -107,7 +108,7 @@ def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=Fal
     # come from it. A cap no longer prints "Done."; a run that really finished prints it as before.
     ending = run_ending.of_run(run_id, len(files), time.time() - run_start, limits, capped, problem)
     for line in run_ending.lines(ending, records.where_words("Shyft's code folder")):   # S21: the home, or where it was before 0.3
-        print(line)
+        print(one_line(line))   # S34, tripwire 15: Ollama's own error text can hold a line break
     if problem is None:
         print(limits.summary())
         if review:

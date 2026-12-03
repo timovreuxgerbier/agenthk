@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 from harness import home_words as words, schema, sync_check
+from harness.home_rules import _only_note, _ours, _problem   # S34: split out, unchanged
 
 
 def note_path():
@@ -78,33 +79,6 @@ def state(note=None, check=sync_check.check):
     if not place.is_dir():
         return "missing", None
     return ("by_request" if data.get("synced_by_request") else "made"), check(place)
-
-
-def _only_note(place):
-    """An empty folder, or one with only Shyft's note in it (rule 7: only these can move)."""
-    return all(item.name == words.ABOUT_FILE for item in place.iterdir())
-
-
-def _ours(place):
-    """Only Shyft's note and Shyft's records in it. S21: after Remove deleted Shyft's hidden
-    note (D42), a new Shyft must still recognise its own home, records and all."""
-    return all(item.name in (words.ABOUT_FILE, words.RECORDS_FOLDER) for item in place.iterdir())
-
-
-def _problem(holder, place, user, old=None):
-    """Why this place can't hold the home at all, or None. `old`: the home as it is now."""
-    if not holder.is_dir():
-        return words.NO_FOLDER
-    if holder.parent == holder:
-        return words.WHOLE_FOLDER
-    for own in (schema.ROOT, Path(user) / "Shyft"):
-        if sync_check.inside(place, own, os.path):
-            return words.SHYFT_OWN
-    if place.exists() and not place.is_dir():
-        return words.NOT_A_FOLDER
-    if place.is_dir() and place != old and not _ours(place):
-        return words.NOT_OURS
-    return None
 
 
 def make(holder=None, yes_onedrive=False, yes_unchecked=False, user=None, note=None,
