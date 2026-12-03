@@ -7,6 +7,7 @@
 // Bloop's words come from Sphinx's calls; Ana's own words are NOTE_COPY in copy.js.
 
 var nookNow = null, nookLater = false, nookSaid = "";   // the Nook's state, asked once; "Not now"; what make_nook said
+var nookWhy = "";   // why it couldn't be made (busy, a folder it can't write): stays in the row until the next try (Sphinx, Dec 2)
 
 function noteAsk(path, body, cb) {   // GET, or POST with body: cb(answer, ok) with the server's own words
   var o = { headers: { "X-Shyft-Key": LIVE.key }, cache: "no-store" };
@@ -33,19 +34,25 @@ function liveNookRow(list) {
     right = liveEl("span", "miss", "Not now");
   } else if (s === "offer") {
     left.appendChild(liveEl("span", "small", nookNow.words)); left.appendChild(document.createElement("br"));
+    if (nookWhy) { left.appendChild(liveEl("span", "small", nookWhy)); left.appendChild(document.createElement("br")); }
     left.appendChild(liveEl("span", "", nookNow.question)); left.appendChild(document.createElement("br"));
     var yes = liveEl("button", "", nookNow.yes), no = liveEl("button", "", nookNow.no);   // the same style: no default
     yes.onclick = function () {
-      yes.disabled = no.disabled = true;
+      yes.disabled = no.disabled = true; nookWhy = "";
       noteAsk("/api/nook", "{}", function (r, ok) {   // the team's own words for what happened, in the row
-        nookNow = null; nookSaid = ok ? (r.lines || []).join(" ") : r.error;
-        renderNeeds();
+        var words = ok ? (r.lines || []).join(" ") : r.error;
+        if (ok && r.made) nookSaid = words; else nookWhy = words;   // not made: the reason stays in view
+        nookNow = null; renderNeeds();
       });
     };
     no.onclick = function () { nookLater = true; renderNeeds(); };
     left.appendChild(yes); left.appendChild(document.createTextNode(" ")); left.appendChild(no);
     right = liveEl("span", "miss", "Not made yet");
-  } else { left.appendChild(liveEl("span", "small", nookNow.words)); right = liveEl("span", "miss", "Can't make it here"); }
+  } else {
+    left.appendChild(liveEl("span", "small", nookNow.words));
+    if (nookWhy && nookWhy !== nookNow.words) { left.appendChild(document.createElement("br")); left.appendChild(liveEl("span", "small", nookWhy)); }
+    right = liveEl("span", "miss", "Can't make it here");
+  }
   right.style.whiteSpace = "nowrap"; right.style.marginLeft = "16px";
   li.appendChild(left); li.appendChild(right); list.appendChild(li);
 }
@@ -92,8 +99,10 @@ function noteQuestion(it) {
     col.appendChild(liveEl("p", "sub", q.tell));
     var row = liveEl("div", ""); row.style.cssText = "display:flex;gap:12px;flex-wrap:wrap";
     var yes = liveEl("button", "", q.yes), no = liveEl("button", "", q.no);   // the same look and size: no default
-    yes.onclick = function () { noteStart(it, "yes"); };
-    no.onclick = function () { noteStart(it, "no"); };
+    function answer(said) {   // the first press counts; a second can't start Bloop again (Sphinx, Dec 2)
+      return function () { yes.disabled = no.disabled = true; noteStart(it, said); };
+    }
+    yes.onclick = answer("yes"); no.onclick = answer("no");
     row.appendChild(yes); row.appendChild(no); col.appendChild(row);
     noteBack(col, it);
     col.querySelector("h1").setAttribute("tabindex", "-1"); col.querySelector("h1").focus();   // no answer is focused
@@ -112,8 +121,10 @@ function noteStart(it, answer) {
     liveFollow(function (j) {   // elapsed time only: one long step, no bar
       time.textContent = Math.floor((j.seconds || 0) / 60) + " min " + ((j.seconds || 0) % 60) + " s";
       if (j.state === "running") return;
-      if (j.state === "stopped") return noteShow(it, { state: "stopped" });
-      noteAsk("/api/note-result?id=" + encodeURIComponent(it.id), null, function (r) { noteShow(it, r); });
+      noteAsk("/api/note-result?id=" + encodeURIComponent(it.id), null, function (r, ok) {   // after any ending (contract)
+        if (j.state === "stopped" && !(ok && r.state === "made")) return noteShow(it, { state: "stopped" });
+        noteShow(it, ok ? r : { state: "none" });
+      });
     });
   });
 }
@@ -121,8 +132,7 @@ function noteStart(it, answer) {
 function noteShow(it, r) {
   var col = noteScreen(it, true);
   noteHead(col, NOTE_COPY.title);
-  if (r.state === "made") {
-    col.appendChild(liveEl("p", "small", NOTE_COPY.check));
+  if (r.state === "made") {   // the note's own "quick read" line (in r.lines) is the only nudge (Sphinx, Dec 2)
     var text = liveEl("div", "notetext", r.text);   // a model's copy: text, never markup
     col.appendChild(text);
     if (r.hidden && r.hidden.length) col.appendChild(liveEl("p", "small", NOTE_COPY.hidden + " " +

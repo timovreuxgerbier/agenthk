@@ -42,7 +42,6 @@ var NOTE_COPY = {
   see: "See Bloop's note",
   title: "Bloop's note",
   trying: "Bloop will try to copy the text",
-  check: "Bloop's copy: check it against the picture.",
   hidden: "Bloop hid:",
   stopped: "Stopped. Bloop didn't finish, so there's no note to show.",
   none: "There's no note to show for this screenshot.",
