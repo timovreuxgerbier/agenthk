@@ -225,6 +225,7 @@ screenshots/*
 golden/*
 !golden/README.md
 trace.jsonl
+runs.jsonl
 last_run.txt
 score_report.txt
 seen.json
