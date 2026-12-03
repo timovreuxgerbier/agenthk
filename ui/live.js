@@ -10,6 +10,8 @@ var LIVE = (function () {
 })();
 if (LIVE) {   // stage 4: in Shyft's own window, its own title, and no pretend window frame (one title bar, Windows')
   document.title = "Shyft";
+  document.querySelector("#s-need .eyebrow").textContent = "Setup 1 of 3";                // the app has no folder step yet
+  document.querySelector("#s-work .eyebrow").textContent = "Setup 3 of 3 · optional";
   document.documentElement.classList.add("in-app");
 }
 

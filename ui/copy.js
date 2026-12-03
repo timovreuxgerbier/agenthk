@@ -51,10 +51,4 @@ var NOTE_COPY = {
 };
 
 // The short run (Timo, Dec 1): Ana's words, Raaghavi's to reword. It always says it's short.
-var SHORT_COPY = {
-  ask: "How many should Rick and Zippy look at?",
-  why: "A short run is quicker to go through. Both use only the made-up screenshots.",
-  short: "Short run: 7 of the 91 made-up screenshots",
-  all: "All 91",
-  label: "Short run · 7 of 91 made-up screenshots"
-};
+var SHORT_COPY = { label: "Short run · 7 of 91 made-up screenshots" };

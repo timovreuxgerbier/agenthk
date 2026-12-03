@@ -93,7 +93,7 @@ document.addEventListener("keydown", function (e) {
 
 // ---- Sorting (prototype: simulated. Live: the real run, in live_jobs.js) ----
 function startSorting() {
-  if (window.LIVE) return liveSortChoice();   // live: first, how many (all, or the short run)
+  if (window.LIVE) return liveSort();   // live: the short demo, 7 of the 91 made-up screenshots
   show("s-sorting");
   var total = SAMPLE_REVIEW.items.length, n = 0;
   document.getElementById("sort-review").hidden = true;

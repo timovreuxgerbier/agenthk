@@ -31,6 +31,7 @@ STAND_IN = textwrap.dedent('''
     for n, name in ((1, "secret_bank.png"), (2, "cat.png")):
         print("[%d/2] %s ... Zippy is looking" % (n, name)); time.sleep(PAUSE)
     print("[1/2] secret_bank.png ... locked, Pip skips it")
+    print("  Took 0.5 seconds\\n")   # run.py ends a locked one with "Took" too (counted once: Sphinx, Dec 2)
     print("[2/2] cat.png ... Pip's turn")
     print("  Took 1.0 seconds\\n")
     if ENDING == "done":
@@ -219,19 +220,68 @@ class StopThenRunAgain(Base):   # found on Python 3.15: a stopped run ending lat
         self.assertEqual(jobs.review_run(), "r1")
 
 
+# A short run, as run.py prints it: one by one (Zippy, then Pip, for each), so there is never a "Pip's turn".
+ONE_BY_ONE = textwrap.dedent('''
+    import sys
+    if sys.argv[1:] != ["gemma4:e2b-it-q4_K_M", "7", "--zippy", "gemma4:e4b-it-q4_K_M", "--review"]:
+        print("Stopped before x.png: wrong words " + repr(sys.argv[1:])); sys.exit(0)
+    print("Run r7: 3 screenshot(s), " + sys.argv[1])
+    print("Order: one by one (Zippy, then Pip, for each screenshot).")
+    print("[1/3] bank.png ... Zippy is looking")
+    print("  Zippy:       LOCKED (bank_or_payment, 0.9). Pip never saw it. No rename.")
+    print("  Took 1.0 seconds\\n")
+    print("[2/3] cat.png ... Zippy is looking")
+    print("  Zippy:       clear (0.9)")
+    print("  Pip is thinking")
+    print("  Action:      keep_image")
+    print("  Took 2.0 seconds\\n")
+    print("[3/3] cat copy.png ... Zippy is looking")
+    print("  Zippy:       clear (0.9)")
+    print("  Exact copy of cat.png, no Pip call")
+    print("  Took 0.1 seconds\\n")
+    print("Done. Total 3.1 seconds. Trace saved to trace.jsonl")
+    print("Review saved: 3 screenshot(s), ready for Ana's screens")
+''')
+
+
 class ShortRun(Base):   # Timo, Dec 1: "Short run: 7 of the 91 made-up screenshots" for the recording
-    def test_seven_reaches_run_py_and_the_job_says_short(self):
+    def setUp(self):
+        super().setUp()
         script = Path(self.folder.name) / "short.py"
-        script.write_text('import sys\nif sys.argv[1:] == ["gemma4:e2b-it-q4_K_M", "7", "--zippy", "gemma4:e4b-it-q4_K_M", "--review"]:\n'
-                          '    print("Done. Total 1.0 seconds. Trace saved to trace.jsonl")\n', encoding="utf-8")
+        script.write_text(ONE_BY_ONE, encoding="utf-8")
         jobs.RUN = str(script)
+
+    def test_seven_reaches_run_py_and_the_job_says_short(self):
         started, job = jobs.sort(jobs.SHORT)
         self.assertTrue(job["short"])
         self.assertEqual(wait_until_idle()["state"], "done")   # only finishes when given exactly these words
 
+    def test_each_screenshot_counts_once(self):   # Sphinx, Dec 2: a full run ended at "Rick 114 of 91"
+        jobs.sort(jobs.SHORT); job = wait_until_idle()
+        self.assertEqual((job["total"], job["zippy_done"], job["done"]), (3, 3, 3))
+
+    def test_the_title_follows_each_step(self):   # Sphinx, Dec 2: "Zippy is checking" for the whole short run
+        phases, real_set = [], jobs._set
+        def watch(**changes):
+            if "phase" in changes and (not phases or phases[-1] != changes["phase"]):
+                phases.append(changes["phase"])
+            real_set(**changes)
+        jobs._set = watch
+        try:
+            jobs.sort(jobs.SHORT); wait_until_idle()
+        finally:
+            jobs._set = real_set
+        self.assertEqual(phases, ["zippy", "rick", "zippy", "rick", "done"])   # locked: no Rick step; a copy: no Pip call, still his line
+
+    def test_done_says_seven_not_every(self):   # Sphinx, Dec 2: it looked at 7 of the 91
+        jobs.sort(jobs.SHORT); job = wait_until_idle()
+        self.assertIn("in this short run", job["message"]); self.assertNotIn("every", job["message"])
+
     def test_all_is_still_all(self):
+        self.stand_in("done", 0)
         jobs.sort(); job = wait_until_idle()
         self.assertEqual(job["state"], "done", job["message"]); self.assertFalse(job["short"])
+        self.assertIn("every made-up screenshot", job["message"])
 
 
 class OnlyOurWords(Base):   # Sphinx's review of #20: a crash's last line can hold an address or Rick's words
