@@ -79,8 +79,9 @@ cloud lock stopped, or that could not reach Ollama, was also written down as "do
 
 ## Still read from printed lines (not changed by this)
 
-The run's id, the progress lines (`[3/7] … Zippy is looking`, `Took`, `Pip is thinking`), the
-where-notice, and `Review saved:` / `No review:`. A model's words can still print lines like those.
+`Done. Total` (the app's "finished" until it asks `run_result`), the run's id, the progress lines
+(`[3/7] … Zippy is looking`, `Took`, `Pip is thinking`), the where-notice, and `Review saved:` /
+`No review:`. A model's words can still print lines like those.
 Closing that (a model's words always on one line, never a line of their own) is the next step. It
 needs `harness/pipeline.py` split first.
 
