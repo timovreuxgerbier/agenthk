@@ -4,7 +4,7 @@
 // Plus the ladder walkthrough (one card per step, then the safety net), shown in flow.js's walkthrough window.
 // The steps themselves live in trust.js.
 
-var trustReturn = "s-welcome", trustMode = "setup", trustChoice = 1;
+var trustReturn = "s-welcome", trustMode = "setup", trustChoice = 1, ladderSeen = false;
 
 function openTrust(from) {
   if (from) trustReturn = from;
@@ -15,17 +15,20 @@ function openTrust(from) {
 function openPicker(mode) {   // mode: "setup" (during setup) or "change" (from the Trust screen)
   trustMode = mode;
   var main = document.getElementById("tp-main");
-  document.getElementById("tp-eyebrow").textContent = mode === "setup" ? "Setup 3 of 4" : "Trust ladder";
+  document.getElementById("tp-eyebrow").textContent = mode === "setup" ? (window.LIVE ? "Setup 2 of 3" : "Setup 3 of 4") : "Trust ladder";
   trustPicker(document.getElementById("trust-pick"), trustGet(), function (n, ready) {
     trustChoice = n;
     main.disabled = !ready;
     main.textContent = mode === "change" ? "Save" : n >= 4 ? "Start at Step " + n : "Continue";
   });
   show("s-trustpick");
+  if (mode === "setup" && !ladderSeen) { ladderSeen = true; trustDeck("tp-walk"); }   // Ana, Dec 1: before anyone starts
 }
 
 document.getElementById("folder-next").onclick = function () { openPicker("setup"); };
-document.getElementById("tp-back").onclick = function () { if (trustMode === "setup") show("s-folder"); else openTrust(); };
+document.getElementById("tp-back").onclick = function () {
+  if (trustMode === "setup") show(window.LIVE ? "s-need" : "s-folder"); else openTrust();
+};
 document.getElementById("tp-main").onclick = function () {
   trustSet(trustChoice);
   if (trustMode === "setup") show("s-work"); else openTrust();

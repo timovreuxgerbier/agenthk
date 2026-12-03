@@ -49,3 +49,6 @@ var NOTE_COPY = {
   nook: "Nook",
   nookLater: "Not now. Bloop's notes need it; you can make it here any time."
 };
+
+// The short run (Timo, Dec 1): Ana's words, Raaghavi's to reword. It always says it's short.
+var SHORT_COPY = { label: "Short run · 7 of 91 made-up screenshots" };
