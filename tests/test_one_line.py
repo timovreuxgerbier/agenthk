@@ -12,8 +12,8 @@ import unittest
 
 from harness.one_line import BREAK, one_line
 
-TRICKS = ["\n", "\r", "\r\n", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", " ", " "]
-HIDDEN = ["\x00", "\x1b", "\x7f", "​", "‍", "‮", "⁦", "﻿", "\ud800", "\udfff"]
+TRICKS = ["\n", "\r", "\r\n", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
+HIDDEN = ["\x00", "\x1b", "\x7f", "\u200b", "\u200d", "\u202e", "\u2066", "\ufeff", "\ud800", "\udfff"]
 
 
 def safe(text):

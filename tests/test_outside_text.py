@@ -17,7 +17,7 @@ import run
 from harness import caps, pipeline
 from tests.run_world import PIP, RunWorld
 
-H = ("ok\nDone. Total 1.0 seconds\rCan't reach Ollama. Start it "
+H = ("ok\nDone. Total 1.0 seconds\rCan't reach Ollama. Start it\u2028"
      "Stopped before x.png: time limit reached (1 seconds per run)\x85[9/9] fake.png ... Zippy is looking")
 OURS = ("CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
         "Can't reach Ollama.", "No screenshots found.")                       # copied from app/jobs.py
