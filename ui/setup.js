@@ -92,6 +92,7 @@ function renderNeeds() {
     main.disabled = downloading;
     help.textContent = liveNote;
     document.getElementById("need-note").textContent = "";
+    liveNookRow(list);   // Bloop's note: the Nook, as a fourth row (live_note.js). It never blocks Continue.
     return;
   }
   main.textContent = allReady() ? "Continue" : busy ? "Downloading…" : "Get what's missing";

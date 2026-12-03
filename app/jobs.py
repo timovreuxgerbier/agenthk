@@ -156,22 +156,31 @@ def loaded_set():
     return use_set.active()
 
 
+def model_check():
+    """(why it can't run, or None; the status). What any model call needs: Ollama running, its cloud off,
+    the two measured builds here. Sorting and Bloop's note both ask this first."""
+    status = checks.status()
+    o = status["ollama"]
+    if not o["running"]:
+        return "Ollama isn't running. Open it (the llama icon), then try again.", status
+    if o["cloud"] == "too_old":
+        return "This Ollama can't say whether its cloud is off. Update it from ollama.com/download.", status
+    if o["cloud"] == "on":
+        return "Ollama's cloud is on, so Shyft would refuse to run. " + o["cloud_fix"], status
+    if not all(m["matches"] for m in status["models"]):
+        return "A model is missing or isn't the build Shyft was measured with. Go back to Get Shyft ready.", status
+    return None, status
+
+
 def sort():
     """Start run.py with the two measured builds, by the names they are under (found by id, D27) on the made-up test set. Refuses, in plain
     words, when a run couldn't work: the wrong set loaded, models missing, the cloud on."""
     if loaded_set() != "synthetic":
         return False, ("Stage 2 only sorts the made-up test screenshots, and they aren't loaded. "
                        "Load them with: python3 dev/use_set.py synthetic")
-    status = checks.status()
-    o = status["ollama"]
-    if not o["running"]:
-        return False, "Ollama isn't running. Open it (the llama icon), then try again."
-    if o["cloud"] == "too_old":
-        return False, "This Ollama can't say whether its cloud is off. Update it from ollama.com/download."
-    if o["cloud"] == "on":
-        return False, "Ollama's cloud is on, so Shyft would refuse to run. " + o["cloud_fix"]
-    if not all(m["matches"] for m in status["models"]):
-        return False, "A model is missing or isn't the build Shyft was measured with. Go back to Get Shyft ready."
+    why, status = model_check()
+    if why:
+        return False, why
     zippy, rick = (m["name"] for m in status["models"])   # the name each measured build is under (found by id)
     command = [sys.executable, "-u", RUN, rick, "all", "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
     started = _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
@@ -263,3 +272,33 @@ def _process_end(finished, last_words, process=None):
              + (last_words if last_words else "There is no review for this run."))
     else:   # the team's own words for why it stopped (a cap, the cloud lock, Ollama gone)
         _set(state="failed", message=(("The run stopped: " + last_words) if last_words else UNKNOWN_STOP) + " Nothing was moved.")
+
+
+# ---- A quiet job: a command whose printed lines the screens don't read (Bloop's note, note.py) ----
+def start_quiet(kind, command, **fields):
+    """Start `command` as a job: one at a time, Stop ends it, like a run. Done when it ends, for any
+    reason: what it made is asked of the team's own calls afterwards, never read from its lines."""
+    return _start(kind, lambda: _quiet(command), seconds=0, **fields)
+
+
+def _quiet(command):
+    global _process
+    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
+    try:
+        process = _process = subprocess.Popen(command, cwd=str(checks.ROOT), stdout=subprocess.DEVNULL,
+                                              stderr=subprocess.DEVNULL, env=env, creationflags=NO_WINDOW)
+    except OSError as problem:
+        return _set(state="failed", message="Couldn't start it (" + type(problem).__name__ + ").")
+    if _stop.is_set() or not _mine():   # Stop came while it was starting
+        process.terminate()
+    started = time.time()
+    while True:
+        try:
+            process.wait(timeout=1)
+            break
+        except subprocess.TimeoutExpired:
+            _set(seconds=round(time.time() - started))
+    if _process is process:
+        _process = None
+    if _mine() and not _stop.is_set():
+        _set(state="done", seconds=round(time.time() - started))
