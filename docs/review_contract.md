@@ -143,12 +143,13 @@ Two more printed lines exist, at the end of such a run: `Review saved: N screens
 `run_id` with the id in the run's first line (`Run <id>: N screenshot(s), …`).
 
 All four calls are in `harness/app_calls.py`, act on the **newest** review, and take no
-folder, path or file name. What comes back holds ids, counts and plain words.
+folder, path or file name. What comes back holds ids, counts and plain words, and one kind of
+file name: the new name of each copy an apply renamed (rule 7).
 
 | Call | Gives back |
 |---|---|
 | `review_picture(item_id, show_locked=False)` | `(bytes, "png" or "jpg")`, or `None`: not in the review, changed since the review, or locked and not asked for with `show_locked=True`. After an apply, a changed item has no picture under its id. |
-| `apply_decisions(decisions)` | `{"stopped", "recorded", "run_id", "counts": {"renamed", "moved", "kept", "skipped", "not_done"}, "already_applied", "not_done": [{"id", "note"}], "can_undo"}` |
+| `apply_decisions(decisions)` | `{"stopped", "recorded", "run_id", "counts": {"renamed", "moved", "kept", "skipped", "not_done"}, "renamed": [{"id", "note"}], "already_applied", "not_done": [{"id", "note"}], "can_undo"}` |
 | `can_undo()` | `True` when there is something to put back. |
 | `undo_last()` | `{"nothing_to_undo", "put_back", "left_alone": [{"id", "note"}], "not_yet": [{"id", "note"}], "can_undo"}` |
 
@@ -168,6 +169,11 @@ Rules the screens can rely on (Sphinx, S28):
    first (`with app_calls.LOCK:`), so the program never ends in the middle of a change.
 6. Ids are the same from run to run for the same file; a decision is still refused if its
    `run_id` is not the review's.
+7. **`renamed` (Sphinx, D106, Dec 4):** one `{"id", "note"}` for each copy this apply renamed, in
+   the order applied. `note` is `Now called <name>`: the name the copy has now, from the receipt,
+   so it is right even when Shyft had to change the asked-for name (`same-name-2.png`). A locked
+   item is never in it (locked items are never renamed). No paths, and no other file names. For
+   the Done screen: the same layout as `not_done`, the old name from the review by its id.
 
 ## Changes from v0.1
 
