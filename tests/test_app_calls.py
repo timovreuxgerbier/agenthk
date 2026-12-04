@@ -41,9 +41,19 @@ class TestApply(World):
         answer = app_calls.apply_decisions(decide(review, ["rent-receipt", None, "bin", None]))
         self.assertEqual(answer["counts"], {"renamed": 1, "moved": 1, "kept": 2, "skipped": 0, "not_done": 0})
         self.assertEqual((answer["stopped"], answer["recorded"], answer["can_undo"]), (False, True, True))
-        text = json.dumps(answer)
+        self.assertEqual(answer["renamed"], [{"id": review["items"][0]["id"], "note": "Now called rent-receipt.png"}])
+        text = json.dumps(dict(answer, renamed=None))    # D106: the new names above are the only file names
         for secret in (str(self.code), "Screenshot", "rent-receipt", "demo"):
             self.assertNotIn(secret, text)
+
+    def test_renamed_says_the_name_each_copy_has_now_and_never_a_locked_one(self):   # D106 (Dec 4)
+        review = self.review()
+        answer = app_calls.apply_decisions(decide(review, ["same-name", "same-name", "bin", "locked-wish"]))
+        notes = [one["note"] for one in answer["renamed"]]
+        self.assertEqual(notes, ["Now called same-name.png", "Now called same-name-2.png"])   # Shyft's adjusted name
+        self.assertTrue(all(note[len("Now called "):] in self.names() for note in notes))
+        self.assertNotIn(review["items"][3]["id"], [one["id"] for one in answer["renamed"]])
+        self.assertEqual(answer["counts"]["renamed"], len(answer["renamed"]))
 
     def test_applying_twice_is_refused_and_one_undo_still_puts_everything_back(self):
         review = self.review()
