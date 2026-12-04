@@ -62,21 +62,21 @@ function Make-Review {
   & $py dev/make_review.py 2>&1 | ForEach-Object { Line-Text $_ } | Set-Content -Path (Join-Path $Out "results_page.txt")
   if ($LASTEXITCODE -eq 0) { $script:ReviewReady = $true; Ok "ready" } else { Warn "Couldn't prepare the results page (see results_page.txt)."; Note "make_review.py failed" }
 }
-function Show-Estimate($seconds) {
+function Show-Estimate($seconds, $logName, $runs, $what) {   # $runs: 2 (Run A and Run B) or 1 (Run B alone)
   # Each model loads once, on its first use (on the Legion: Zippy 6.6 s on screenshot 1, Rick 6.9 s on
-  # screenshot 2, then 0.7 s for screenshot 3). So: the quick check once (the loading), then all 2 x 91
+  # screenshot 2, then 0.7 s for screenshot 3). So: the quick check once (the loading), then all $runs x 91
   # screenshots at the pace of the last one. Still rough: one screenshot is a small sample.
-  $took = @(Get-Content (Join-Path $Out "quick_check.txt") -ErrorAction SilentlyContinue |
+  $took = @(Get-Content (Join-Path $Out $logName) -ErrorAction SilentlyContinue |
             Where-Object { $_ -match "^\s+Took ([\d.]+) seconds" } | ForEach-Object { [double]$Matches[1] })
   if ($took.Count -ge 3) {
-    $mins = [math]::Ceiling(($seconds + 2 * 91 * $took[-1]) / 60)
+    $mins = [math]::Ceiling(($seconds + $runs * 91 * $took[-1]) / 60)
   } else {   # fallback, cautious: the whole quick check's pace, over the screenshots it really finished
-    $mins = [math]::Ceiling($seconds / [math]::Max($took.Count, 1) * 91 * 2 / 60)
+    $mins = [math]::Ceiling($seconds / [math]::Max($took.Count, 1) * 91 * $runs / 60)
   }
   $text = if ($mins -le 1) { "about 1 minute" } elseif ($mins -lt 90) { "about $mins minutes" } else { "about {0} hours" -f [math]::Round($mins / 60, 1) }
-  Ok ("Quick check took {0} s. Rough estimate for the full test: {1}." -f [math]::Round($seconds), $text)
+  Ok ("Quick check took {0} s. Rough estimate for {1}: {2}." -f [math]::Round($seconds), $what, $text)
   Write-Host "    (A rough guess from 3 screenshots: the real test can be faster or slower.)"
-  Set-PcLine "Rough estimate for the full test" $text
+  Set-PcLine "Rough estimate for $what" $text
 }
 
 $serve = $null; $job = $null
@@ -111,7 +111,7 @@ try {
   $secs = ((Get-Date) - $t).TotalSeconds
   Set-PcLine "Quick check (3 screenshots, two models)" ("{0} s, {1}" -f [math]::Round($secs), $(if ($quickOk) { "finished" } else { "stopped" }))
   if ($quickOk) {
-    Show-Estimate $secs
+    Show-Estimate $secs "quick_check.txt" 2 "the full test"
     if (Ask-YesNo "Run the full test now (Run A, then Run B)?") {
       Run-Full "Run A: Rick ($Rick) with Zippy ($Zippy)" @("run.py", $Rick, "all", "--zippy", $Zippy) "run_A.txt"
       Make-Review                                     # straight after Run A: the page shows Zippy and Rick together
@@ -122,6 +122,7 @@ try {
     $t = Get-Date
     $oneOk = Run-Step "Quick check: 3 screenshots, Rick only" @("run.py", $Rick, "3") "quick_check_one_model.txt"
     Set-PcLine "Quick check (3 screenshots, one model)" ("{0} s, {1}" -f [math]::Round(((Get-Date) - $t).TotalSeconds), $(if ($oneOk) { "finished" } else { "stopped" }))
+    if ($oneOk) { Show-Estimate ((Get-Date) - $t).TotalSeconds "quick_check_one_model.txt" 1 "Run B (Rick only)" }   # Sphinx, Dec 3
     if ($oneOk -and (Ask-YesNo "Two models were too much for this PC, but one works. Run Run B (Rick only) now?")) {
       Run-Full "Run B: Rick only ($Rick)" @("run.py", $Rick, "all") "run_B.txt"
       Make-Review

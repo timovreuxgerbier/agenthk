@@ -1,5 +1,5 @@
 # opening.ps1 - the small "Opening Shyft..." window, shown the moment the Shyft icon is double-clicked
-# (Sphinx, Dec 2: for 8 seconds nothing showed, so he clicked again). Dot-sourced by open_shyft.ps1.
+# (Sphinx, Dec 2: for 8 seconds nothing showed, so she clicked again). Dot-sourced by open_shyft.ps1.
 #   Show-Opening   shows it at once, on top, in the middle of the screen. No buttons, nothing moves.
 #   Close-Opening  closes it: when Shyft's own window is up, or before any message box.
 # It runs on a thread of its own, so it stays responsive while Ollama and the app start.
@@ -34,12 +34,12 @@ function Show-Opening {
       $t.Text = "Opening Shyft"; $t.Font = New-Object System.Drawing.Font("Segoe UI", 14)
       $t.AutoSize = $true; $t.Location = New-Object System.Drawing.Point(28, 66); $f.Controls.Add($t)
       $s = New-Object System.Windows.Forms.Label
-      $s.Text = "Its window appears in a few seconds."; $s.Font = New-Object System.Drawing.Font("Segoe UI", 10)
+      $s.Text = "Its window opens soon. On some computers that takes a minute or two."; $s.Font = New-Object System.Drawing.Font("Segoe UI", 10)
       $s.ForeColor = [System.Drawing.Color]::FromArgb(90, 90, 90)
       $s.AutoSize = $true; $s.Location = New-Object System.Drawing.Point(30, 100); $f.Controls.Add($s)
       $started = Get-Date
       $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 200
-      $timer.Add_Tick({ if ($state.Close -or ((Get-Date) - $started).TotalSeconds -gt 90) { $timer.Stop(); $f.Close() } })
+      $timer.Add_Tick({ if ($state.Close -or ((Get-Date) - $started).TotalSeconds -gt 180) { $timer.Stop(); $f.Close() } })
       $timer.Start()
       [void]$f.ShowDialog()
     })
