@@ -31,7 +31,7 @@ document.addEventListener("keydown", function (e) {
 });
 
 // ---- Welcome + setup content ----
-applyTheme("auto");
+holidayStart();   // a holiday look only after the person says yes (theme_offer.js)
 // Prototype: preview any theme. Hanukkah previews the chosen night (2026 dates).
 function previewTheme() {
   var id = document.getElementById("theme-pick").value, n = +document.getElementById("theme-night").value || 1;
@@ -58,7 +58,7 @@ document.getElementById("spec-next").onclick = function () { show("s-need"); if 
 var WALK = [
   { t: "Screenshots go to one folder", b: "Take them like you always do. They land in Screenshots For Sorting, the only folder Rick looks at.",
     a: function () { return '<div class="folder">Screenshots<br>For Sorting</div>'; } },
-  { t: "Rick looks when you start Shyft", b: "On this computer, Rick guesses what each new screenshot is for. Nothing moves yet. Coming: every Sunday night, once you trust Shyft (trust ladder, step 4).",
+  { t: "Rick looks when you start Shyft", b: "On this computer, Rick guesses what each new screenshot is for. Nothing moves yet. In development: every Sunday night, once you trust Shyft (trust ladder, step 4).",
     a: function () { return buddy("pip", 64, "idle"); } },
   { t: "Meet Bloop, Rick and Zippy", b: "Rick suggests what to do with each screenshot. Bloop (yellow) asks for your OK when Rick isn't sure. Zippy (blue) locks private ones and stops reading.",
     a: function () { return trio(46, true); } },

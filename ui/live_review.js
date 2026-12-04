@@ -65,7 +65,7 @@ function liveApply(decisions, button) {
     var c = r.counts;
     liveAfter(r.stopped ? "Stopped partway" : r.not_done.length ? "Done, except for some" : "Done",
       c.renamed + " renamed · " + c.moved + " moved to To Be Deleted · " + c.kept + " kept · " + c.skipped + " for next time",
-      r.not_done, r.can_undo, r.not_done.length ? decisions : null, "Not done yet");
+      r.not_done, r.can_undo, r.not_done.length ? decisions : null, "Not done yet", r.renamed || []);   // Sphinx, Dec 4
   });
 }
 
@@ -82,22 +82,13 @@ function liveUndo(button) {
 }
 
 // One calm results screen for Apply and Undo: a title, one line, the items that need a word, buttons.
-function liveAfter(title, line, items, canUndo, again, listTitle) {
+function liveAfter(title, line, items, canUndo, again, listTitle, renamed) {
   var body = liveEl("div", "body");
   body.innerHTML = trio(48);
   body.appendChild(liveEl("h1", "", title));
   body.appendChild(liveEl("p", "sub", line));
-  if (items && items.length) {
-    body.appendChild(liveEl("p", "small", (listTitle || "Not done") + " (" + items.length + "):"));
-    var ul = liveEl("ul", "pace yours");
-    items.forEach(function (x) {
-      var li = liveEl("li", "");
-      li.appendChild(liveEl("b", "", liveName(x.id)));
-      li.appendChild(liveEl("span", "", x.note));   // the reason, quieter, as on the Spec screen
-      ul.appendChild(li);
-    });
-    body.appendChild(ul);
-  }
+  liveList(body, listTitle || "Not done", items);
+  liveList(body, "Renamed", renamed);   // the second list: old name, then "Now called <new name>" (apply's reply)
   if (again) {
     var retry = liveEl("button", "quiet", "Try the rest again");
     retry.onclick = function () { liveApply(again, retry); };
@@ -114,4 +105,18 @@ function liveAfter(title, line, items, canUndo, again, listTitle) {
   var screen = document.getElementById("s-done");
   screen.textContent = ""; screen.appendChild(body);
   show("s-done"); close.focus();
+}
+
+// A titled list of screenshots, each with the team's own note: "Not done yet", "Renamed", "Not back yet".
+function liveList(body, title, items) {
+  if (!items || !items.length) return;
+  body.appendChild(liveEl("p", "small", title + " (" + items.length + "):"));
+  var ul = liveEl("ul", "pace yours");
+  items.forEach(function (x) {
+    var li = liveEl("li", "");
+    li.appendChild(liveEl("b", "", liveName(x.id)));
+    li.appendChild(liveEl("span", "", x.note));   // the note, quieter, as on the Spec screen (text, never markup)
+    ul.appendChild(li);
+  });
+  body.appendChild(ul);
 }
