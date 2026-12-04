@@ -8,23 +8,26 @@
 # - No folder paths and no user names: testers send their run output back.
 # - Say exactly what was checked, so "no sign" is never read as "safe".
 # - "Encrypted" only when Windows says so. Shyft encrypts nothing.
-# S20: one more line, for the home (harness/home.py); its words are in harness/home_words.py.
-# S21: and one for where this run's records go (harness/records.py), right after the home's.
+# S20: the home (harness/home.py) is checked too. Dec 4: its line, and the records line, are gone.
 
 from harness import disk_check, home, home_words, schema, sync_check
 
 PLACES = [
-    ("Screenshots folder", schema.SCREENSHOTS),
-    ("Shyft's code folder (its program, and its records from before " + home_words.NAME + ")",
-     schema.ROOT),
+    ("Your screenshots folder", schema.SCREENSHOTS),
+    ("Shyft's own folder", schema.ROOT),
 ]
-SCOPE = "Only OneDrive was checked. iCloud, Dropbox and Google Drive are not checked yet."
+# Dec 4 words (Sphinx's message; the claims sheet decides each line): one calm line when every
+# folder is clear; a folder found inside OneDrive (or not checked) always gets a line naming it.
+HEADING = "Before Rick looked, Shyft checked where your files live."   # app/jobs.py finds the box by it
+CLEAR = "No sign of a OneDrive copy."
+SCOPE = "iCloud, Dropbox and Google Drive aren't checked yet."
+GOES_ON = "The run goes on either way."
 
 
 def sync_line(label, result):
     answer, reason = result
     if answer == sync_check.INSIDE:
-        return (label + ": inside your OneDrive folder. While OneDrive is on, these files are "
+        return (label + " is inside your OneDrive folder: while OneDrive is on, these files are "
                 "copied to Microsoft's cloud.")
     if answer == sync_check.NO_SIGN:
         return label + ": no sign of a OneDrive copy."
@@ -34,26 +37,31 @@ def sync_line(label, result):
 def disk_line(result):
     answer, reason = result
     if answer == disk_check.ENCRYPTED:
-        return "This computer's disk: encrypted, Windows says."
+        return "This laptop's disk is encrypted, Windows says."
     if answer == disk_check.NOT_ENCRYPTED:
-        return ("This computer's disk: not encrypted, Windows says. Someone holding this laptop "
-                "could read these files.")
-    return "This computer's disk: couldn't tell (" + str(reason) + ")."
+        return "This laptop's disk isn't encrypted: anyone holding it could read these files."
+    return "Couldn't tell whether this laptop's disk is encrypted (" + str(reason) + ")."
 
 
 def lines(sync_results, disk_result, home_state=None):
     """The notice, as a list of lines. sync_results: [(label, (answer, reason)), ...].
-    home_state: (state, result) from home.state() (S20), or None to leave the home out."""
-    out = ["WHERE YOUR FILES ARE (checked before this run; Shyft only looked, nothing changed)"]
-    out += ["  " + sync_line(label, result) for label, result in sync_results]
-    if home_state is not None:
-        out.append("  " + home_words.notice_line(*home_state))
-        out.append("  " + home_words.records_line(home_state[0]))
-    results = [result for _, result in sync_results] + ([home_state[1]] if home_state else [])
-    if any(r and r[0] == sync_check.NO_SIGN for r in results):
-        out.append("  " + SCOPE)
+    home_state: (state, result) from home.state() (S20): the Nook is checked too, but gets a line
+    only if it isn't clear. The code folder and records lines are gone (Dec 4)."""
+    checked = list(sync_results)
+    if home_state is not None and home_state[1] is not None:
+        checked.append((home_words.NAME, home_state[1]))
+    clear = [label for label, r in checked if r and r[0] == sync_check.NO_SIGN]
+    other = [(label, r) for label, r in checked if not (r and r[0] == sync_check.NO_SIGN)]
+    out = [HEADING]
+    if checked and not other:
+        out.append("  " + CLEAR)                      # every folder: no sign
+    else:
+        out += ["  " + sync_line(label, r) for label, r in other]   # each one named
+        if clear:
+            out.append("  No sign of a OneDrive copy: " + ", ".join(clear) + ".")
     out.append("  " + disk_line(disk_result))
-    out.append("  The run goes on either way.")
+    out.append("  " + SCOPE)
+    out.append("  " + GOES_ON)
     return out
 
 
@@ -62,8 +70,7 @@ def report(places=PLACES):
     try:
         sync_results = [(label, sync_check.check(folder)) for label, folder in places]
         disk_result = disk_check.check(places[0][1])
-        text = lines(sync_results, disk_result, home.state())   # S20: the home's own line
+        text = lines(sync_results, disk_result, home.state())   # S20: the home is checked too
     except Exception as problem:            # noqa: BLE001 (on purpose: notice, not gate)
-        text = ["WHERE YOUR FILES ARE: couldn't check (" + type(problem).__name__
-                + "). The run goes on."]
+        text = [HEADING, "  Couldn't check this time (" + type(problem).__name__ + ").", "  " + GOES_ON]
     print("\n".join(text) + "\n")

@@ -13,7 +13,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from app import checks, jobs, review_api, shyft_app
+from app import checks, jobs, review_api, run_end, shyft_app
 from app.test_shyft_app import ZIPPY_ID, RICK_ID, model
 
 ZIPPY, RICK = "gemma4:e4b-it-q4_K_M", "gemma4:e2b-it-q4_K_M"
@@ -25,8 +25,8 @@ STAND_IN = textwrap.dedent('''
         print("Stopped before x.png: wrong model names " + repr(sys.argv[1:])); sys.exit(0)
     print("Run r1: 2 screenshot(s), " + sys.argv[1] + " on the made-up set")
     print("Nothing will be moved, renamed or deleted.\\n")
-    print("WHERE YOUR FILES ARE")
-    print("  Screenshots folder: not synced")
+    print("Before Rick looked, Shyft checked where your files live.")
+    print("  No sign of a OneDrive copy.")
     print("")
     for n, name in ((1, "secret_bank.png"), (2, "cat.png")):
         print("[%d/2] %s ... Zippy is looking" % (n, name)); time.sleep(PAUSE)
@@ -101,9 +101,17 @@ class Base(unittest.TestCase):
         checks.OLLAMA = self.ollama.url
         jobs.loaded_set = lambda: "synthetic"
         self.folder = tempfile.TemporaryDirectory()
+        # Shyft's record of how each run ended (Sphinx's run_result, S33): what the stand-ins' runs leave.
+        # A run with nothing on record is "none", as in the real call: never finished.
+        self.records, self.real_result = {}, run_end.result
+        run_end.result = lambda run_id: dict(self.records.get(run_id, run_end.NONE))
         self.stand_in("done", 0)
 
+    def ended(self, run_id, state, done, planned, why="", cap=None):
+        self.records[run_id] = {"state": state, "why": why, "cap": cap, "done": done, "planned": planned}
+
     def tearDown(self):
+        run_end.result = self.real_result
         review_api.lock = self.real_lock
         review_api._held_for_good.clear()
         jobs.stop(); wait_until_idle(); jobs._last_review["run_id"] = None
@@ -114,6 +122,10 @@ class Base(unittest.TestCase):
         script = Path(self.folder.name) / ("run_%s_%s.py" % (ending, str(pause).replace(".", "")))
         script.write_text("ENDING, PAUSE = %r, %r\n" % (ending, pause) + STAND_IN, encoding="utf-8")
         jobs.RUN = str(script)
+        if ending in ("done", "noreview"):
+            self.ended("r1", "finished", 2, 2)
+        else:
+            self.ended("r1", "stopped_by_error", 0, 2, why="CLOUD LOCK: Ollama's cloud is on.")
 
 
 class Sorting(Base):
@@ -123,7 +135,8 @@ class Sorting(Base):
         job = wait_until_idle()
         self.assertEqual(job["state"], "done")
         self.assertEqual((job["total"], job["zippy_done"], job["done"]), (2, 2, 2))
-        self.assertEqual(job["notice"][0], "WHERE YOUR FILES ARE")
+        self.assertEqual(job["notice"][0], "Before Rick looked, Shyft checked where your files live.")
+        self.assertEqual(job["notice"][1], "No sign of a OneDrive copy.")
 
     def test_uses_the_two_long_names(self):   # the stand-in stops unless it gets exactly these words (D27)
         jobs.sort(); job = wait_until_idle()
@@ -250,6 +263,7 @@ class ShortRun(Base):   # Timo, Dec 1: "Short run: 7 of the 91 made-up screensho
         script = Path(self.folder.name) / "short.py"
         script.write_text(ONE_BY_ONE, encoding="utf-8")
         jobs.RUN = str(script)
+        self.ended("r7", "finished", 3, 3)
 
     def test_seven_reaches_run_py_and_the_job_says_short(self):
         started, job = jobs.sort(jobs.SHORT)
@@ -295,7 +309,7 @@ class OnlyOurWords(Base):   # Sphinx's review of #20: a crash's last line can ho
         for line in ("Traceback (most recent call last):\n  File \"C:\\Users\\ana\\Pictures\\bank.png\"",
                      "Rick: this is Ana's bank statement for March"):
             message = self.ending(line)
-            self.assertTrue(message.startswith(jobs.UNKNOWN_STOP), message)
+            self.assertTrue(message.startswith(run_end.UNKNOWN_STOP), message)
             for leak in ("Users", "bank", "Rick:"):
                 self.assertNotIn(leak, message)
 
@@ -321,8 +335,10 @@ class ShortNames(Base):   # the Legion: the measured builds pulled under the sho
     def test_run_py_gets_the_names_they_are_under(self):
         script = Path(self.folder.name) / "names.py"
         script.write_text('import sys\nif sys.argv[1:] == ["gemma4:e2b", "all", "--zippy", "gemma4:e4b", "--review"]:\n'
+                          '    print("Run r2: 1 screenshot(s), gemma4:e2b")\n'
                           '    print("Done. Total 1.0 seconds. Trace saved to trace.jsonl")\n', encoding="utf-8")
         jobs.RUN = str(script)
+        self.ended("r2", "finished", 1, 1)
         jobs.sort(); job = wait_until_idle()
         self.assertEqual(job["state"], "done", job["message"])   # only finishes when given exactly these names
 

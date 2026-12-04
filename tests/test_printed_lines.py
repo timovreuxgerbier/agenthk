@@ -22,7 +22,7 @@ TOOK = re.compile(r"^\s+Took [\d.]+ seconds")
 OURS = ("CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
         "Can't reach Ollama.", "No screenshots found.")
 CAPS = re.compile(r"^Stopped before .+: ((call|time) limit reached \(\d+ [a-z ]+ per run\))$")
-DONE, NOTICE = "Done. Total ", "WHERE YOUR FILES ARE"
+DONE, NOTICE = "Done. Total ", where_check.HEADING
 RUN_LINE = re.compile(r"^Run (\S+): (\d+) screenshot\(s\), ")       # the id her app compares with review.json
 PIP = json.dumps({"reason": "A pasta recipe.", "new_name": "pasta-recipe", "why_saved_guess": "To cook it later.",
                   "action": "keep_text", "confidence": 0.9})

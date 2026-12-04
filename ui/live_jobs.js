@@ -62,7 +62,7 @@ function liveSort() {
       fill = document.getElementById("sort-fill"), count = document.getElementById("sort-count"),
       notice = document.getElementById("sort-notice"), review = document.getElementById("sort-review");
   var again = document.getElementById("sort-again");
-  again.hidden = true; again.onclick = liveSort;   // Sphinx, Dec 1: after a stop, a way forward right here
+  again.hidden = true; again.onclick = liveSort; again.className = "main";   // Sphinx, Dec 1: after a stop, a way forward right here
   review.hidden = true; fill.style.width = "0%"; count.textContent = ""; notice.textContent = "";
   title.textContent = "Getting ready to look";
   sub.textContent = (liveCount ? SHORT_COPY.label + ". " : "On this computer, made-up test screenshots only. ") + "Nothing is moved, renamed or deleted.";
@@ -83,21 +83,21 @@ function liveSort() {
       }
       if (j.state === "running") return;
       liveStopButton("sort-stop", false);
-      title.textContent = j.state === "done" ? "Done" : j.state === "stopped" ? "Stopped" : "The run stopped";
+      // capped: a cap stopped it (Sphinx's run_result, S33). A result, not a failure: his words say which limit
+      title.textContent = { done: "Done", capped: "Stopped early", stopped: "Stopped" }[j.state] || "The run stopped";
       sub.textContent = j.state === "stopped" ? "Nothing was moved." : j.message;   // the title already says "Stopped"
       document.getElementById("sort-later").textContent = "Later";
       if (j.state !== "done") {   // stopped, or the run stopped: start again from here, no setup again
-        again.textContent = j.state === "stopped" ? "Start again" : "Try again";
+        again.textContent = j.state === "failed" ? "Try again" : "Start again";
         again.hidden = false; again.focus();
       }
-      if (j.state === "done") {   // stage 3: run.py wrote its own review; show it only if it is this run's
-        fill.style.width = "100%";
-        if (j.review) liveReview(function (ok) {
-          if (!ok) return;
-          title.textContent = SAMPLE_REVIEW.items.length + " ready for you";
-          review.hidden = false; review.focus();
-        });
-      }
+      if (j.state === "done") fill.style.width = "100%";
+      if (j.review) liveReview(function (ok) {   // run.py wrote its own review; show it only if it is this run's
+        if (!ok) return;                          // (a capped run's covers the screenshots it got through)
+        if (j.state === "done") title.textContent = SAMPLE_REVIEW.items.length + " ready for you";
+        again.className = "";   // with a review to see, "Start again" steps back: one main button
+        review.parentNode.insertBefore(review, again); review.hidden = false; review.focus();
+      });
     });
   });
 }

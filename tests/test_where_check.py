@@ -18,35 +18,45 @@ def notice(shots, own, disk):
     return "\n".join(where_check.lines([(SHOTS, shots), (OWN, own)], disk))
 
 
-class Words(unittest.TestCase):
-    def test_inside_onedrive_says_cloud(self):
+class Words(unittest.TestCase):   # Dec 4 words (Sphinx): one calm line, or each folder named
+    def test_inside_onedrive_names_the_folder_and_the_cloud(self):
         text = notice((s.INSIDE, None), (s.NO_SIGN, None), (d.ENCRYPTED, None))
-        self.assertIn("Screenshots folder: inside your OneDrive folder", text)
+        self.assertIn("Screenshots folder is inside your OneDrive folder", text)
         self.assertIn("Microsoft's cloud", text)
+        self.assertNotIn("\n  " + where_check.CLEAR, text)           # never a single "no sign" then
+        self.assertIn("No sign of a OneDrive copy: Shyft's own folder.", text)
 
-    def test_no_sign_says_what_was_checked(self):
+    def test_all_clear_is_one_line(self):
         text = notice((s.NO_SIGN, None), (s.NO_SIGN, None), (d.NOT_ENCRYPTED, None))
-        self.assertIn("no sign of a OneDrive copy", text)
+        self.assertEqual(where_check.lines([(SHOTS, (s.NO_SIGN, None)), (OWN, (s.NO_SIGN, None))], (d.ENCRYPTED, None))[1],
+                         "  " + where_check.CLEAR)
         self.assertIn(where_check.SCOPE, text)
         self.assertNotIn("not synced", text.lower())
         self.assertNotIn("safe", text.lower())
+        self.assertNotIn("code folder", text); self.assertNotIn("records", text.lower())
 
     def test_unknown_gives_the_reason(self):
         text = notice((s.UNKNOWN, "x reason"), (s.UNKNOWN, "x reason"), (d.UNKNOWN, "y reason"))
         self.assertIn("couldn't check (x reason)", text)
-        self.assertIn("couldn't tell (y reason)", text)
-        self.assertNotIn(where_check.SCOPE, text)     # nothing was checked, so no scope line
+        self.assertIn("Couldn't tell whether this laptop's disk is encrypted (y reason)", text)
+        self.assertNotIn(where_check.CLEAR, text)
+
+    def test_the_nook_is_checked_and_named_when_inside(self):
+        text = "\n".join(where_check.lines([(SHOTS, (s.NO_SIGN, None))], (d.ENCRYPTED, None), ("made", (s.INSIDE, None))))
+        self.assertIn("Nook is inside your OneDrive folder", text)
 
     def test_encrypted_only_when_windows_says(self):
         for disk in ((d.NOT_ENCRYPTED, None), (d.UNKNOWN, "r")):
             text = notice((s.NO_SIGN, None), (s.NO_SIGN, None), disk)
-            self.assertNotIn("disk: encrypted", text)
-        self.assertIn("disk: encrypted, Windows says",
+            self.assertNotIn("This laptop's disk is encrypted", text)
+        self.assertIn("This laptop's disk is encrypted, Windows says.",
                       notice((s.NO_SIGN, None), (s.NO_SIGN, None), (d.ENCRYPTED, None)))
+        self.assertIn("This laptop's disk isn't encrypted: anyone holding it could read these files.",
+                      notice((s.NO_SIGN, None), (s.NO_SIGN, None), (d.NOT_ENCRYPTED, None)))
 
     def test_always_says_the_run_goes_on(self):
-        self.assertIn("The run goes on", notice((s.INSIDE, None), (s.INSIDE, None),
-                                                (d.UNKNOWN, "r")))
+        text = notice((s.INSIDE, None), (s.INSIDE, None), (d.UNKNOWN, "r"))
+        self.assertTrue(text.startswith(where_check.HEADING)); self.assertTrue(text.endswith(where_check.GOES_ON))
 
 
 class Report(unittest.TestCase):
@@ -65,7 +75,7 @@ class Report(unittest.TestCase):
     def test_a_broken_check_never_stops_the_run(self):
         with mock.patch.object(s, "check", side_effect=RuntimeError("boom")):
             text = self.printed([(SHOTS, Path.cwd())])
-        self.assertIn("couldn't check (RuntimeError)", text)
+        self.assertTrue(text.startswith(where_check.HEADING)); self.assertIn("Couldn't check this time (RuntimeError)", text)
         self.assertIn("The run goes on", text)
 
     def test_disk_is_asked_about_the_screenshots_folder(self):
