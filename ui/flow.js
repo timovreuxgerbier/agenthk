@@ -31,7 +31,7 @@ document.addEventListener("keydown", function (e) {
 });
 
 // ---- Welcome + setup content ----
-applyTheme("auto");
+holidayStart();   // a holiday look only after the person says yes (theme_offer.js)
 // Prototype: preview any theme. Hanukkah previews the chosen night (2026 dates).
 function previewTheme() {
   var id = document.getElementById("theme-pick").value, n = +document.getElementById("theme-night").value || 1;

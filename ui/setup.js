@@ -32,6 +32,7 @@ var LIVE_WORDS = {   // our own markup only; every state has words, never colour
   old: "<span class='miss'>Too old for Shyft</span>",
   cloudon: "<span class='miss'>Cloud is on</span>",
   missing: "<span class='miss'>Not downloaded yet</span>",
+  cantcheck: "<span class='wait'>Can't check until Ollama is running</span>",   // Sphinx, Dec 4: no claim either way
   wrong: "<span class='miss'>Different build</span>",
   checking: "<span class='wait'>Checking…</span>",
   unknown: "<span class='wait'>Couldn't check</span>"   // the helper didn't answer: no claim about this computer
@@ -47,9 +48,10 @@ function liveCheck() {
     s.models.forEach(function (m) {
       var id = m.role === "gate" ? "zippy" : "rick";
       NEED.filter(function (n) { return n.id === id; })[0].what = (m.matches ? m.name : m.pull) + " · " + (id === "zippy" ? "spots private screenshots" : "suggests what to do");
-      have[id] = !m.found ? "missing" : m.matches ? "ready" : "wrong";
+      have[id] = !o.running ? "cantcheck" : !m.found ? "missing" : m.matches ? "ready" : "wrong";   // Ollama off: unknown
     });
-    if (have.ollama === "notrunning") notes.push("Open Ollama (the llama icon), then check again.");
+    if (have.ollama === "notrunning")   // in the app, the launcher starts Ollama with its cloud off: opening it by hand skips that
+      notes.push(window.LIVE ? "Close Shyft and open it again. Shyft starts Ollama for you." : "Open Ollama (the llama icon), then check again.");
     if (have.ollama === "old") notes.push("This Ollama can't say whether its cloud is off, and Shyft checks that before every run. Update it from ollama.com/download.");
     if (have.ollama === "cloudon") notes.push("Ollama's cloud is on, so Shyft would refuse to run. " + o.cloud_fix);
     if (have.zippy === "wrong" || have.rick === "wrong") notes.push("A model here isn't the build Shyft was measured with. Please tell the Shyft team.");
