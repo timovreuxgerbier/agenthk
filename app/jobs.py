@@ -16,7 +16,8 @@ import threading
 import time
 import urllib.request
 
-from app import checks
+from app import checks, run_end
+from harness import where_check   # only its first lines: the box is found by them
 
 RUN_LINE = re.compile(r"^Run (\S+): (\d+) screenshot\(s\), ")   # Stage 3: the run's id, to match its review (pinned by Sphinx)
 SAVED, NO_REVIEW = "Review saved: ", "No review: "                 # the run's last line with --review (stage 0.4)
@@ -29,7 +30,6 @@ RICK_SKIPPED = "  Pip took over 5 minutes"                      # Rick gave up o
 OURS = (NO_REVIEW, "CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
         "Can't reach Ollama.", "No screenshots found.")
 CAPS = re.compile(r"^Stopped before .+: ((call|time) limit reached \(\d+ [a-z ]+ per run\))$")
-UNKNOWN_STOP = "The run stopped before the end, for a reason Shyft didn't expect."
 RUN = "run.py"            # the team's script, in the project folder (tests point this at a stand-in)
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # Windows: run.py works without a window of its own
 
@@ -209,11 +209,11 @@ def _follow(command):
     if _stop.is_set() or not _mine():   # Stop (or Quit) came while the process was starting (Sphinx, Dec 1):
         process.terminate()               # stop() found no process yet, so end it here. After this line,
                                           # stop() finds it and ends it itself.
-    notice, in_notice, last_words, finished = [], False, "", False
+    notice, in_notice, last_words = [], False, ""
     zippy_seen, rick_done, current = set(), set(), None   # by screenshot number: each one counts once
     for line in process.stdout:
         line = line.rstrip("\n")
-        if line.startswith("WHERE YOUR FILES ARE"):
+        if line.startswith(where_check.HEADING):   # Dec 4 words: the box is found by its first line
             in_notice = True
         if in_notice:
             if line.strip():
@@ -234,10 +234,8 @@ def _follow(command):
         elif (TOOK.match(line) or line.startswith(RICK_SKIPPED)) and current is not None:
             rick_done.add(current)   # a locked one ends with "Took" too: counted once (Sphinx, Dec 2: "Rick 114 of 91")
             _set(done=len(rick_done))
-        elif line.startswith("Done. Total "):
-            finished = True
-        elif RUN_LINE.match(line):
-            _set(run_id=RUN_LINE.match(line).group(1))
+        elif RUN_LINE.match(line) and not snapshot().get("run_id"):   # the first one only: a model's words
+            _set(run_id=RUN_LINE.match(line).group(1))                  # can print a line like it (Sphinx, Dec 3)
         elif line.startswith(SAVED):
             _set(review=True)
         elif line.startswith(NO_REVIEW):
@@ -248,7 +246,7 @@ def _follow(command):
         _set(seconds=round(time.time() - snapshot().get("started", time.time())))
     process.wait()
     process.stdout.close()
-    _process_end(finished, last_words, process)
+    _process_end(last_words, process)
 
 
 def ours(line):
@@ -261,30 +259,19 @@ def ours(line):
     return line if line.startswith(OURS) else ""
 
 
-def _looked():
-    """What they looked at, said truly: a short run is 7 of the 91, never "every" (Sphinx, Dec 2)."""
-    job = snapshot()
-    if job.get("short"):
-        return "Rick and Zippy looked at the %d made-up screenshots in this short run." % (job.get("total") or SHORT)
-    return "Rick and Zippy looked at every made-up screenshot."
-
-
-def _process_end(finished, last_words, process=None):
+def _process_end(last_words, process=None):
+    """The run's process has ended, for any reason: how it ended comes from Sphinx's record (app/run_end.py)."""
     global _process
     if _process is process:   # only this job's own process: a newer job keeps its own
         _process = None
     if not _mine() or _stop.is_set():   # stopped (and maybe replaced by a newer job): nothing more to say
         return
-    if finished and snapshot().get("review"):
+    end = run_end.ending(snapshot(), last_words)
+    if end["review"]:
         with _lock:
             if _mine():
                 _last_review["run_id"] = _job.get("run_id")
-        _set(state="done", phase="done", message=_looked() + " Nothing was moved yet: their suggestions are ready for you.")
-    elif finished:   # finished, but no review: the team's own words for why, if it printed them
-        _set(state="done", phase="done", message=_looked() + " Nothing was moved. "
-             + (last_words if last_words else "There is no review for this run."))
-    else:   # the team's own words for why it stopped (a cap, the cloud lock, Ollama gone)
-        _set(state="failed", message=(("The run stopped: " + last_words) if last_words else UNKNOWN_STOP) + " Nothing was moved.")
+    _set(state=end["state"], phase="done", message=end["message"], review=end["review"])
 
 
 # ---- A quiet job: a command whose printed lines the screens don't read (Bloop's note, note.py) ----
