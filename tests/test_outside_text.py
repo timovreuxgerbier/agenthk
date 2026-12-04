@@ -6,10 +6,15 @@
 # line break in one; Windows doesn't), an exact copy's name, and Ollama's own error text.
 # Whole runs with stand-in buddies, printed to a real UTF-8 stdout and read two ways: the app's way
 # (app/jobs.py: universal newlines) and Python's widest (splitlines). No model, no network.
+# Dec 4 (S37): the only change since the freeze. On Windows, a test whose file name Windows refuses
+# (a line break, a colon...) is skipped with the reason: such a name can't reach Shyft there. Nothing
+# a test checks changed, and on Mac and Linux every test still runs (5 skip on Windows).
 
 import io
 import json
+import os
 import re
+import unittest
 import urllib.error
 from unittest import mock
 
@@ -24,6 +29,8 @@ OURS = ("CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error
 CAPS = re.compile(r"^Stopped before .+: ((call|time) limit reached \(\d+ [a-z ]+ per run\))$")
 LABEL = re.compile(r"^\[(\d+)/(\d+)\] .+? \.\.\. (Zippy is looking|locked, Pip skips it|Pip's turn)\s*$")
 DONE = "Done. Total "
+WINDOWS_REFUSES = re.compile(r'[<>:"/\\|?*\x00-\x1f]')   # characters Windows never allows in a file name
+ON_WINDOWS = os.name == "nt"
 REAL_CAPS = caps.RunCaps                   # kept before any test patches run.caps.RunCaps
 
 
@@ -35,6 +42,8 @@ def rick(**changed):
 class OutsideWorld(RunWorld):
     def go(self, names=("Screenshot (1).png", "Screenshot (2).png"), same=False, pip=None, **how):
         """One run; returns (number handed back, lines the app's way, lines Python's widest way)."""
+        if ON_WINDOWS and any(WINDOWS_REFUSES.search(name) for name in names):
+            self.skipTest("Windows refuses this file name, so it can't reach Shyft there")
         for number, name in enumerate(names, start=1):
             (self.shots / name).write_bytes(b"same" if same else bytes([number]) * 8)
         patches = [mock.patch.object(pipeline.gate, "ask", lambda m, i, image: {"kind": "none", "confidence": 0.9}),
@@ -69,6 +78,14 @@ class OutsideWorld(RunWorld):
 
     def same_shape(self, hostile_lines, plain_lines):
         self.assertEqual(len(hostile_lines), len(plain_lines), hostile_lines)
+
+
+class TestWindowsNames(unittest.TestCase):   # Dec 4: the skip only ever covers a name Windows refuses
+    def test_only_names_windows_refuses(self):
+        for name in (H.replace("/", " ") + ".png", "x\ny.png", "a:b.png", "a?b.png"):
+            self.assertTrue(WINDOWS_REFUSES.search(name), name)
+        for name in ("Screenshot (1).png", "Screenshot 2026-12-04 at 9.41.22 PM.png", "caf\u00e9 \u2028.png"):
+            self.assertIsNone(WINDOWS_REFUSES.search(name), name)
 
 
 class TestOutsideText(OutsideWorld):
