@@ -118,7 +118,10 @@ Say "6/6  Shyft code and test screenshots"
 $mark = Join-Path $ShyftHome ".shyft_kit_commit"
 if ((Test-Path $mark) -and ((Get-Content $mark -Raw).Trim() -eq $CodeCommit)) { Ok "Shyft code is already here" }
 else {
-  if (Test-Path $ShyftHome) { Remove-Item -Recurse -Force $ShyftHome }     # only ever our own, unfinished folder
+  if (Test-Path $ShyftHome) {   # only ever a kit's own folder (step 1 stops at any other): an earlier kit's, or an unfinished one
+    Write-Host "    Replacing the Shyft folder an earlier kit made (its made-up screenshots and demo copies). Your Nook stays as it is."
+    Remove-Item -Recurse -Force $ShyftHome
+  }
   $zip = Get-ChildItem -Path $PSScriptRoot -Filter $CodeZipPattern -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $zip) { Stop-Shyft "The Shyft code (a file named agenthk-$($CodeCommit.Substring(0, 7))...zip) is missing from the 'files' folder. Download the whole kit again and extract all of it." }
   $tmp = Join-Path $KitDir "unpack"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue

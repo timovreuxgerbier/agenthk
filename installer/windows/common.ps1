@@ -2,7 +2,7 @@
 # Must work in Windows PowerShell 5.1 (what Windows ships). Keep this file plain ASCII:
 # 5.1 misreads other characters in files without a BOM.
 
-$KitVersion = "kit 5"
+$KitVersion = "kit 5.1"
 $CodeCommit = "0ccf575e7cad6d5d73a94b83a7b925a2bbad6498"   # the ONE version of Shyft this kit installs (main after #28-#33: Bloop's note, the short run, the run's ending, one-line text)
 $CodeZipPattern = "agenthk-$($CodeCommit.Substring(0, 7))*.zip"   # GitHub "Download ZIP" of that commit, kept in files/
 # Decision D27 (Nov 25): exactly these two model builds on every platform, checked by id after install.

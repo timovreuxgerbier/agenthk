@@ -76,13 +76,34 @@ if (-not $py) { Show-Message "Shyft needs Python, which wasn't found. Run 'Insta
 
 # 1. Ollama with its cloud off. Started here, so stopped here when Shyft closes.
 $serve = $null
+function Log-Ollama($when) {   # what Ollama is doing while we wait (Legion, Dec 4: 4 minutes on the first opening)
+  $p = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*ollama*" } |
+    ForEach-Object { "{0} #{1} since {2:HH:mm:ss}" -f $_.Name, $_.Id, $_.StartTime })
+  $port = @(); try { $port = @(Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction Stop | ForEach-Object { "#" + $_.OwningProcess }) } catch { }
+  $ours = if (-not $serve) { "not started" } elseif ($serve.HasExited) { "ended, code " + $serve.ExitCode } else { "running #" + $serve.Id }
+  Log ("Ollama, {0}: processes [{1}]; port 11434 held by [{2}]; ours {3}" -f $when, ($p -join ", "), ($port -join ", "), $ours)
+}
 $ol = Find-Ollama
 if ($ol) {
+  Log-Ollama "before restarting"
   Get-Process -Name "ollama app", "ollama" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep 1
   $env:OLLAMA_CONTEXT_LENGTH = "16384"; $env:OLLAMA_NO_CLOUD = "1"
   $serve = Start-Process -FilePath $ol -ArgumentList "serve" -WindowStyle Hidden -PassThru
-  if (Wait-Ollama) { Log "Ollama started with its cloud off" } else { Log "Ollama didn't answer in time (Shyft's setup screen will say so)" }
+  $up = $false; $t0 = Get-Date
+  for ($i = 0; $i -lt 60 -and -not $up; $i++) {   # as Wait-Ollama (about 4 minutes), with a log line every 20 s
+    $up = Test-OllamaUp
+    if (-not $up) { if ($i % 5 -eq 4) { Log-Ollama ("waiting {0:N0} s" -f ((Get-Date) - $t0).TotalSeconds) }; Start-Sleep 2 }
+  }
+  if ($up) { Log ("Ollama started with its cloud off ({0:N0} s)" -f ((Get-Date) - $t0).TotalSeconds) }
+  else {
+    Log "Ollama didn't answer in time (Shyft's setup screen will say so)"; Log-Ollama "gave up"
+    $upg = Join-Path $env:LOCALAPPDATA "Ollama\upgrade.log"   # Ollama updates itself at a start: its own log says when
+    if (Test-Path $upg) {
+      Log ("Ollama's upgrade.log last changed {0:yyyy-MM-dd HH:mm:ss}" -f (Get-Item $upg).LastWriteTime)
+      Get-Content $upg -Tail 6 -ErrorAction SilentlyContinue | ForEach-Object { Log ("  upgrade.log: " + $_) }
+    }
+  }
 } else { Log "Ollama isn't installed (Shyft's setup screen will say so)" }
 
 # 2. The app, with no window. Its first line is its address.
