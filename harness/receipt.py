@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from harness import records
+from harness.receipt_words import in_words as _in_words, where as _where   # Dec 4 words (line cap)
 
 FOLDER_NAME = records.OLD_RECEIPTS
 WORDS = {"renamed": "Renamed", "moved": "Moved to To Be Deleted", "kept": "Kept as they were",
@@ -99,11 +100,9 @@ def _month(day):
 
 def plain(record):
     models = record.get("models") or {}
-    lines = ["Shyft receipt · " + record["made"].replace("T", " "),
-             "Run " + str(record["run_id"]) + ". Zippy: " + str(models.get("zippy", "unknown"))
-             + " · Pip: " + str(models.get("pip", "unknown")) + ".",
-             "Every model call in that run went to " + str(models.get("address", "this computer")) + ".",
-             "This step made no network calls. Nothing was deleted.", ""]
+    lines = ["Shyft receipt · " + _in_words(record["made"]),
+             "Rick: " + str(models.get("pip", "unknown")) + " · Zippy: " + str(models.get("zippy", "unknown")) + ".",
+             _where(models.get("address")), ""]
     steps = record["steps"]
     open_steps = [s for s in steps if s["state"] != "locked"]
     for outcome in ("renamed", "moved", "kept", "skipped", "not_done"):
@@ -123,11 +122,11 @@ def plain(record):
         lines.append("")
     locked = [s for s in steps if s["state"] == "locked"]
     if locked:
-        lines.append("Locked by Zippy (" + str(len(locked)) + "), sealed: kind and month only:")
+        lines.append("Locked by Zippy (" + str(len(locked)) + "). Only the kind and the month are recorded:")   # Dec 4 wording (claims sheet)
         for s in locked:
             kind = (s.get("kind") or "locked").replace("_", " ")
             lines.append("  " + kind + ", " + _month(s.get("file_date")) + ": "
                          + ONE.get(s["outcome"], s["outcome"]))
         lines.append("")
-    lines.append("To undo this run:  python3 apply.py undo")
+    lines.append('To undo: open Shyft and press "Undo all of it" before your next run.')
     return "\n".join(lines) + "\n"

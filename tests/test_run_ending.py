@@ -11,7 +11,7 @@ import json
 import re
 import unittest
 
-from harness import caps, run_calls, run_ending
+from harness import caps, run_calls, run_ending, where_check
 from tests.review_world import World
 
 FIELDS = ("run_id", "ended", "cap", "done", "planned", "seconds", "time", "why")
@@ -23,7 +23,7 @@ READ_BY_CODE = (re.compile(r"^Run (\S+): (\d+) screenshot\(s\), "),
                 re.compile(r"^\s+Took [\d.]+ seconds"),
                 re.compile(r"^\s*Stopped before .+: (call|time) limit reached"))
 STARTS = ("Done. Total ", "Review saved: ", "No review: ", "CLOUD LOCK: ", "The model isn't downloaded.",
-          "Ollama returned an error: ", "Can't reach Ollama.", "No screenshots found.", "WHERE YOUR FILES ARE",
+          "Ollama returned an error: ", "Can't reach Ollama.", "No screenshots found.", where_check.HEADING,
           "Pip is thinking", "Exact copy of ", "Pip took over 5 minutes")
 
 

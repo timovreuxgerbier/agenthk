@@ -204,12 +204,12 @@ class Words(unittest.TestCase):
     def test_the_name_is_nook(self):
         self.assertEqual(words.NAME, "Nook")
 
-    def test_notice_says_where_records_go_without_paths(self):
-        made = where_check.lines([], ("unknown", "x"), ("made", ("no_sign", None)))
-        self.assertIn("  Shyft's records (what it proposed, receipts for undo): kept in Nook.", made)
+    def test_notice_has_no_records_line_and_no_paths(self):   # Dec 4: the records line is gone
+        made = "\n".join(where_check.lines([], ("unknown", "x"), ("made", ("no_sign", None))))
+        self.assertNotIn("records", made.lower())
+        self.assertIn("  No sign of a OneDrive copy.", made)   # the Nook is still checked
         none = "\n".join(where_check.lines([], ("unknown", "x"), ("none", None)))
-        self.assertIn("Nook isn't made yet, so this run's records go to", none)
-        self.assertNotIn(str(Path.home()), none)
+        self.assertNotIn("records", none.lower()); self.assertNotIn(str(Path.home()), none)
 
 
 if __name__ == "__main__":
