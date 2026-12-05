@@ -7,8 +7,12 @@
 # sees the picture again. Its answer can hold a name and nothing else (schema.RENAME_SHAPE), and the
 # name is cleaned like any name. So memory can only ever touch the name: the action, the reason and
 # the confidence come from a look that never saw her memory.
+# Fix B: words from nowhere are dropped (kept()); the raw answer stays in the trace beside the kept name.
 # If the second look fails or gives nothing usable, his first name stands. The cloud lock still ends
 # the run (pipeline._call). Nothing new is printed: the app reads the run's lines (lesson 71).
+
+import json
+import re
 
 from harness import memory, naming, router, schema
 
@@ -46,7 +50,17 @@ def ask(model, proposal, found, picked):
     return router.ask(model, messages(proposal, found, picked), schema.RENAME_SHAPE)
 
 
+def kept(proposal, raw, found):
+    """Fix B (after run 1): what the trace keeps of the second look. Only words from Rick's own first answer
+    (his name, his sentence) and her counted habit words survive; the raw answer is kept beside it."""
+    allowed = set(re.findall(r"[a-z0-9]+", (str(proposal.get("new_name")) + " " + str(proposal.get("reason"))).lower()))
+    allowed |= set((found or {}).get("words") or ())
+    said = naming.name_from(raw)
+    name = naming.clean_name("-".join(w for w in said.split("-") if w in allowed)) if said else ""
+    return json.dumps({"new_name": name, "raw": raw if isinstance(raw, str) else None})
+
+
 def final(proposal, raw):
-    """The proposal with the second look's name, or as it was when there is no usable name."""
+    """The proposal with the second look's kept name, or as it was when there is no usable name."""
     name = naming.name_from(raw)
     return dict(proposal, new_name=name) if name else proposal

@@ -117,8 +117,9 @@ class TestSecondLook(LearningWorld):
     def test_a_second_name_is_cleaned_like_any_name(self):                            # S5
         said = "Palette Ocean Colours 2026-12-05.png"          # S41 hiccup 1: first written as if short numbers went too
         row, _ = self.finish(Buddies(second=json.dumps({"new_name": said})))
-        self.assertEqual(review_items.proposed(row)["new_name"], naming.clean_name(said))
-        self.assertNotIn("2026", review_items.proposed(row)["new_name"])
+        self.assertEqual(review_items.proposed(row)["new_name"], "palette-ocean-colours")   # fix B: "12", "05" are
+        self.assertNotIn("2026", review_items.proposed(row)["new_name"])                    # not his words either
+        self.assertTrue(naming.clean_name(said).startswith("palette-ocean-colours"))
 
     def test_the_cloud_lock_still_stops_the_run_on_the_second_look(self):            # S6
         with self.assertRaises(pipeline.Stopped):
@@ -195,3 +196,11 @@ class TestOnlyHisWordsOrHers(TestSecondLook):
     def test_nothing_usable_left_his_first_name_stands(self):                          # F3
         row, _ = self.finish(Buddies(second=json.dumps({"new_name": "feed-like-short"})))
         self.assertEqual(review_items.proposed(row)["new_name"], "ocean-colours")
+
+    def test_her_habit_words_are_allowed_even_when_he_never_said_them(self):          # F1b (break-test fix)
+        from harness import memory as module
+        found = module.build([lesson("page-views", "stats-page-views-monthly", "keep_image", "R1"),
+                              lesson("visitors-chart", "stats-visitors-chart-monthly", "keep_image", "R2")])
+        texts = {"pip": "SPEC", "zippy": "ZIPPY", "memory": found}
+        row, _ = self.finish(Buddies(second=json.dumps({"new_name": "stats-ocean-colours-monthly-feed"})), texts=texts)
+        self.assertEqual(review_items.proposed(row)["new_name"], "stats-ocean-colours-monthly")

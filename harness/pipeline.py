@@ -118,7 +118,8 @@ def finish(label, image, entry, model, texts, copies, limits, announce=False):
     if picked:                                   # S41: Rick's second look, the name only (rename_look.py)
         limits.record_call()
         try:
-            entry["second_look"] = _call(model, rename_look.ask, model, proposal, texts["memory"], picked)
+            raw_second = _call(model, rename_look.ask, model, proposal, texts["memory"], picked)
+            entry["second_look"] = rename_look.kept(proposal, raw_second, texts["memory"])
             entry["second_usage"] = router.take_usage()
         except TimeoutError:
             pass                                 # his first name stands
