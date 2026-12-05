@@ -21,14 +21,21 @@ UNREADABLE = ("Shyft couldn't read one of its receipts, so it won't look at " + 
               + " until that receipt is looked at.")
 NO_NOOK = "There is no " + words.NAME + " yet, so there is no door to open. Make it first: python3 -m harness.home_cli make"
 NOT_A_FOLDER = "Something named \"" + words.DOOR + "\" is in " + words.NAME + " and isn't a folder. Shyft left it alone."
-ROUTE = ["To send new screenshots here (Windows 11), you change one setting yourself:",
-         "  1. Open File Explorer, then Pictures.",
-         "  2. Right-click the Screenshots folder and choose Properties.",
-         "  3. On the Location tab, press Move..., choose the folder above, then press Select Folder.",
-         "  4. Press OK. Windows asks whether to move all the files from the old location: answer No.",
-         "     Your old screenshots stay where they are. Shyft never reads them.",
-         "  5. Take one screenshot (Windows key + Print Screen) and check that it lands here.",
-         "To stop: the same Location tab, Restore Default, then No."]
+ROUTE = ["To send new screenshots here, you change the settings yourself. On Windows 11 there are two doors",
+         "(S40, found on the Legion):",
+         "Snipping Tool (Windows key + Shift + S, and Print Screen on most Windows 11 laptops):",
+         "  1. Press Start, type Snipping Tool, and open it.",
+         "  2. Press ... at the top right, then Settings.",
+         "  3. Next to Screenshots folder, press Change and choose the folder above.",
+         "Windows' own Screenshots folder (Windows key + Print Screen):",
+         "  1. Press Windows key + R, type shell:Screenshots, press Enter.",
+         "  2. Click Pictures in the address bar, right-click Screenshots, choose Properties.",
+         "  3. On the Location tab, press Move..., choose the folder above, press Select Folder, then OK.",
+         "     Windows asks whether to move all the files from the old location: answer No.",
+         "     No Location tab: this door can't be moved on this laptop. Snipping Tool's still can.",
+         "Your old screenshots stay where they are. Shyft never reads them.",
+         "Check: take one screenshot each way, and look in the folder above.",
+         "To stop: point each setting back where it was."]
 
 
 def _nook():
