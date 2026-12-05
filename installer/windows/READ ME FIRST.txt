@@ -66,8 +66,8 @@ FOR TESTERS (the Shyft team's measured test)
                                               your user name and home folder hidden
    (It also has two hidden files, desktop.ini and shyft.ico, that only give the folder
     its Shyft icon.)
-   Every run starts with a short notice called "WHERE YOUR FILES ARE": only yes / no /
-   couldn't check, no folder paths and no names.
+   Every run starts with a short notice, "Before Rick looked, Shyft checked where your
+   files live.": only yes / no / couldn't check, no folder paths and no names.
    Open my_pc.txt, type roughly when you bought the PC, save, and send the whole folder
    to Sphinx as one file: right-click the folder > Compress to... > ZIP File (Windows 11),
    or Send to > Compressed (zipped) folder (Windows 10).
