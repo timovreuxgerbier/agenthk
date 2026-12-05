@@ -122,7 +122,7 @@ def plain(record):
         lines.append("")
     locked = [s for s in steps if s["state"] == "locked"]
     if locked:
-        lines.append("Locked by Zippy (" + str(len(locked)) + "). Only the kind and the month are recorded:")   # Dec 4: not "sealed"
+        lines.append("Locked by Zippy (" + str(len(locked)) + "). Only the kind and the month are recorded:")   # Dec 4 wording (claims sheet)
         for s in locked:
             kind = (s.get("kind") or "locked").replace("_", " ")
             lines.append("  " + kind + ", " + _month(s.get("file_date")) + ": "
