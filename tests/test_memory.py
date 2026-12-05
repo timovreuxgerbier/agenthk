@@ -38,10 +38,17 @@ class TestWhatIsRemembered(LearningWorld):
         app_calls.undo_last()
         self.assertIsNone(memory().load(self.door))
 
-    def test_a_second_look_in_the_trace_does_not_change_the_lesson(self):              # M3
+    def test_approving_what_she_was_shown_teaches_nothing(self):                      # M3 (rewritten, fix B)
+        """Run 1 (Dec 5) bled because an approval of the second look's name became "her" lesson. A lesson is
+        what she was SHOWN -> what she chose, and only when she changed it (D114: her changes only)."""
         self.second_look_in_trace(1, json.dumps({"new_name": "recipe-lemon-pasta-dinner"}))
-        self.apply()
-        self.assertEqual(pairs(memory().load(self.door))[0], LESSONS[0])
+        self.apply()                                       # 1: she took the shown name as it was
+        self.assertEqual(pairs(memory().load(self.door)), [LESSONS[1]])
+
+    def test_changing_what_she_was_shown_is_a_lesson_from_the_shown_name(self):       # M3b (fix B)
+        self.second_look_in_trace(1, json.dumps({"new_name": "recipe-lemon-pasta"}))
+        self.apply()                                       # 1: shown recipe-lemon-pasta, she chose ...-dinner
+        self.assertEqual(pairs(memory().load(self.door))[0], ("recipe-lemon-pasta", "recipe-lemon-pasta-dinner"))
 
     def test_no_change_no_memory(self):                                                # M4
         self.apply([("keep_text", "lemon-pasta-dinner"), ("keep_image", "bakery-colours"),

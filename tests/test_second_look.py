@@ -172,3 +172,26 @@ class TestSecondLook(LearningWorld):
         counted = record_count.count(self.door)
         self.assertEqual(counted["as_proposed"], 4)       # 1 (as shown), 3 (salad-bowl), 5 and 6 (deleted as proposed)
         self.assertEqual(record_count.changes(self.door), {"names": 1, "actions": 0})   # 2: her own name
+
+
+class TestOnlyHisWordsOrHers(TestSecondLook):
+    """Fix B (after run 1): the second look may only use words from Rick's own first answer (his name and his
+    sentence) and her counted habit words. Anything else is dropped before the name is kept."""
+
+    def test_words_from_nowhere_are_dropped(self):                                     # F1
+        row, _ = self.finish(Buddies(second=json.dumps({"new_name": "palette-ocean-colours-short-like"})))
+        self.assertEqual(review_items.proposed(row)["new_name"], "palette-ocean-colours")
+
+    def test_his_sentence_and_her_habit_words_are_allowed(self):                       # F1
+        row, _ = self.finish(Buddies(second=json.dumps({"new_name": "palette-colour-ocean"})))
+        self.assertEqual(review_items.proposed(row)["new_name"], "palette-colour-ocean")   # "colour": his sentence
+
+    def test_the_raw_answer_is_kept_beside_the_kept_name(self):                        # F2
+        row, _ = self.finish(Buddies(second=json.dumps({"new_name": "palette-ocean-feed"})))
+        kept = json.loads(row["second_look"])
+        self.assertEqual(kept["new_name"], "palette-ocean")
+        self.assertIn("feed", kept["raw"])
+
+    def test_nothing_usable_left_his_first_name_stands(self):                          # F3
+        row, _ = self.finish(Buddies(second=json.dumps({"new_name": "feed-like-short"})))
+        self.assertEqual(review_items.proposed(row)["new_name"], "ocean-colours")
