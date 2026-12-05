@@ -4,7 +4,8 @@
 # - Nothing new is stored. The memory IS her receipts in Nook, read through the same function B counts
 #   with (record_count.applied), so the record and the memory can never disagree. Every change is kept
 #   there; an undone receipt drops out of both: Undo un-teaches.
-# - Names only. A lesson is a screenshot she renamed to something other than Rick's FIRST look.
+# - Names only. A lesson is a screenshot she renamed to something other than the name she was SHOWN.
+#   (Fix B, after run 1: comparing with his first look made her approval of the model's own name a "lesson".)
 #   Nothing from a screenshot Zippy locked, an exact copy, a move to To Be Deleted, or a name she took
 #   as it was. Her action changes are counted by B and never taught.
 # - Layer 1, habits counted by code: word count, the first words she uses, words she cuts or adds.
@@ -35,13 +36,14 @@ def _lesson(run_id, step, row):
     """One remembered change, or None."""
     if row is None or step.get("state") != "open" or step.get("outcome") != "renamed":
         return None
-    if review_items.proposed(row)["state"] != "open":
+    shown = review_items.proposed(row)
+    if shown["state"] != "open":
         return None
-    rick = naming.clean_name(review_items.pip_answer(row).get("new_name"))     # his FIRST look
+    rick = naming.clean_name(shown["new_name"])       # fix B: what she was SHOWN (his second look, if any)
     hers = naming.clean_name(step.get("asked") or (step.get("to_name") or "").rsplit(".", 1)[0])
-    if not rick or not hers or rick == hers:
+    if not rick or not hers or rick == hers:          # approving what she was shown teaches nothing (D114)
         return None
-    return {"action": review_items.proposed(row)["action"], "rick": rick, "hers": hers, "run_id": run_id}
+    return {"action": shown["action"], "rick": rick, "hers": hers, "run_id": run_id}
 
 
 def load(reading):
@@ -80,7 +82,8 @@ def build(lessons):
     for words, said in ((cut, "Words they take out of your names: "), (added, "Words they add: ")):
         if _counted(words, OTHER_WORDS):
             habits.append(said + _counted(words, OTHER_WORDS) + ".")
-    return {"lessons": list(lessons), "habits": habits}
+    words = sorted({w for w, n in first.items() if n >= MIN_SCREENSHOTS} | {w for w, n in added.items() if n >= MIN_SCREENSHOTS})
+    return {"lessons": list(lessons), "habits": habits, "words": words}
 
 
 def pick(memory, proposal):
