@@ -92,6 +92,7 @@ function renderNeeds() {
     main.disabled = downloading;
     help.textContent = liveNote;
     document.getElementById("need-note").textContent = "";
+    liveNookRow(list);   // Bloop's note: the Nook, as a fourth row (live_note.js). It never blocks Continue.
     return;
   }
   main.textContent = allReady() ? "Continue" : busy ? "Downloading…" : "Get what's missing";
@@ -102,7 +103,7 @@ function renderNeeds() {
 }
 
 function getMissing() {
-  if (allReady()) return show("s-folder");
+  if (allReady()) return window.LIVE ? openPicker("setup") : show("s-folder");   // the app: no folder step yet (made-up screenshots only)
   if (window.LIVE) return canDownload() ? liveGetReady() : liveCheck();   // stage 2: download, or check again
   if (busy || have.ollama === "waiting") return;       // already working on it: don't start twice
   if (have.ollama !== "ready") {

@@ -21,7 +21,9 @@ from app import checks
 RUN_LINE = re.compile(r"^Run (\S+): (\d+) screenshot\(s\), ")   # Stage 3: the run's id, to match its review (pinned by Sphinx)
 SAVED, NO_REVIEW = "Review saved: ", "No review: "                 # the run's last line with --review (stage 0.4)
 LABEL = re.compile(r"^\[(\d+)/(\d+)\] .+? \.\.\. (Zippy is looking|locked, Pip skips it|Pip's turn)\s*$")
-TOOK = re.compile(r"^\s+Took [\d.]+ seconds")
+TOOK = re.compile(r"^\s+Took [\d.]+ seconds")                   # every screenshot's last line, locked ones too
+RICK_STEP = ("  Pip is thinking", "  Exact copy of ")           # Rick's step began (one by one, there's no "Pip's turn")
+RICK_SKIPPED = "  Pip took over 5 minutes"                      # Rick gave up on this one: it still counts as looked at
 # The only lines run.py prints on purpose when a run ends early (harness/pipeline.py, caps.py, run.py).
 # Only these reach the screen. Any other last line (a crash, a file's address, Rick's words) does not.
 OURS = (NO_REVIEW, "CLOUD LOCK: ", "The model isn't downloaded.", "Ollama returned an error: ",
@@ -156,26 +158,39 @@ def loaded_set():
     return use_set.active()
 
 
-def sort():
+def model_check():
+    """(why it can't run, or None; the status). What any model call needs: Ollama running, its cloud off,
+    the two measured builds here. Sorting and Bloop's note both ask this first."""
+    status = checks.status()
+    o = status["ollama"]
+    if not o["running"]:
+        return "Ollama isn't running. Open it (the llama icon), then try again.", status
+    if o["cloud"] == "too_old":
+        return "This Ollama can't say whether its cloud is off. Update it from ollama.com/download.", status
+    if o["cloud"] == "on":
+        return "Ollama's cloud is on, so Shyft would refuse to run. " + o["cloud_fix"], status
+    if not all(m["matches"] for m in status["models"]):
+        return "A model is missing or isn't the build Shyft was measured with. Go back to Get Shyft ready.", status
+    return None, status
+
+
+SHORT = 7   # the short run (Timo, Dec 1): the 7 newest made-up screenshots. 7 or fewer stays under the call cap (Sphinx).
+
+
+def sort(count=None):
     """Start run.py with the two measured builds, by the names they are under (found by id, D27) on the made-up test set. Refuses, in plain
     words, when a run couldn't work: the wrong set loaded, models missing, the cloud on."""
     if loaded_set() != "synthetic":
         return False, ("Stage 2 only sorts the made-up test screenshots, and they aren't loaded. "
                        "Load them with: python3 dev/use_set.py synthetic")
-    status = checks.status()
-    o = status["ollama"]
-    if not o["running"]:
-        return False, "Ollama isn't running. Open it (the llama icon), then try again."
-    if o["cloud"] == "too_old":
-        return False, "This Ollama can't say whether its cloud is off. Update it from ollama.com/download."
-    if o["cloud"] == "on":
-        return False, "Ollama's cloud is on, so Shyft would refuse to run. " + o["cloud_fix"]
-    if not all(m["matches"] for m in status["models"]):
-        return False, "A model is missing or isn't the build Shyft was measured with. Go back to Get Shyft ready."
+    why, status = model_check()
+    if why:
+        return False, why
     zippy, rick = (m["name"] for m in status["models"])   # the name each measured build is under (found by id)
-    command = [sys.executable, "-u", RUN, rick, "all", "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
+    how_many = str(SHORT) if count == SHORT else "all"   # anything else is refused by the server before this
+    command = [sys.executable, "-u", RUN, rick, how_many, "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
     started = _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
-                  notice=[], seconds=0, run_id=None, review=None)
+                  notice=[], seconds=0, run_id=None, review=None, short=count == SHORT)
     if started[0]:
         with _lock:
             _last_review["run_id"] = None   # a new run replaces the review: the old one is never shown again
@@ -195,7 +210,7 @@ def _follow(command):
         process.terminate()               # stop() found no process yet, so end it here. After this line,
                                           # stop() finds it and ends it itself.
     notice, in_notice, last_words, finished = [], False, "", False
-    zippy_seen, done = set(), 0
+    zippy_seen, rick_done, current = set(), set(), None   # by screenshot number: each one counts once
     for line in process.stdout:
         line = line.rstrip("\n")
         if line.startswith("WHERE YOUR FILES ARE"):
@@ -207,19 +222,18 @@ def _follow(command):
             in_notice = False
             _set(notice=notice)
         hit = LABEL.match(line)
-        if hit:
-            number, total, what = int(hit.group(1)), int(hit.group(2)), hit.group(3)
+        if hit:   # "[3/7] ... Zippy is looking", and in a full run later "[3/7] ... Pip's turn" (or "locked")
+            current, total, what = int(hit.group(1)), int(hit.group(2)), hit.group(3)
             if what == "Zippy is looking":
-                zippy_seen.add(number)
+                zippy_seen.add(current)
                 _set(total=total, zippy_done=len(zippy_seen), phase="zippy")
-            elif what.startswith("locked"):
-                done += 1
-                _set(total=total, done=done, phase="rick")
             else:
                 _set(total=total, phase="rick")
-        elif TOOK.match(line):
-            done += 1
-            _set(done=done)
+        elif line.startswith(RICK_STEP):   # a short run goes one by one: Rick's turn shows only here
+            _set(phase="rick")
+        elif (TOOK.match(line) or line.startswith(RICK_SKIPPED)) and current is not None:
+            rick_done.add(current)   # a locked one ends with "Took" too: counted once (Sphinx, Dec 2: "Rick 114 of 91")
+            _set(done=len(rick_done))
         elif line.startswith("Done. Total "):
             finished = True
         elif RUN_LINE.match(line):
@@ -247,6 +261,14 @@ def ours(line):
     return line if line.startswith(OURS) else ""
 
 
+def _looked():
+    """What they looked at, said truly: a short run is 7 of the 91, never "every" (Sphinx, Dec 2)."""
+    job = snapshot()
+    if job.get("short"):
+        return "Rick and Zippy looked at the %d made-up screenshots in this short run." % (job.get("total") or SHORT)
+    return "Rick and Zippy looked at every made-up screenshot."
+
+
 def _process_end(finished, last_words, process=None):
     global _process
     if _process is process:   # only this job's own process: a newer job keeps its own
@@ -257,9 +279,39 @@ def _process_end(finished, last_words, process=None):
         with _lock:
             if _mine():
                 _last_review["run_id"] = _job.get("run_id")
-        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved yet: their suggestions are ready for you.")
+        _set(state="done", phase="done", message=_looked() + " Nothing was moved yet: their suggestions are ready for you.")
     elif finished:   # finished, but no review: the team's own words for why, if it printed them
-        _set(state="done", phase="done", message="Rick and Zippy looked at every made-up screenshot. Nothing was moved. "
+        _set(state="done", phase="done", message=_looked() + " Nothing was moved. "
              + (last_words if last_words else "There is no review for this run."))
     else:   # the team's own words for why it stopped (a cap, the cloud lock, Ollama gone)
         _set(state="failed", message=(("The run stopped: " + last_words) if last_words else UNKNOWN_STOP) + " Nothing was moved.")
+
+
+# ---- A quiet job: a command whose printed lines the screens don't read (Bloop's note, note.py) ----
+def start_quiet(kind, command, **fields):
+    """Start `command` as a job: one at a time, Stop ends it, like a run. Done when it ends, for any
+    reason: what it made is asked of the team's own calls afterwards, never read from its lines."""
+    return _start(kind, lambda: _quiet(command), seconds=0, **fields)
+
+
+def _quiet(command):
+    global _process
+    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
+    try:
+        process = _process = subprocess.Popen(command, cwd=str(checks.ROOT), stdout=subprocess.DEVNULL,
+                                              stderr=subprocess.DEVNULL, env=env, creationflags=NO_WINDOW)
+    except OSError as problem:
+        return _set(state="failed", message="Couldn't start it (" + type(problem).__name__ + ").")
+    if _stop.is_set() or not _mine():   # Stop came while it was starting
+        process.terminate()
+    started = time.time()
+    while True:
+        try:
+            process.wait(timeout=1)
+            break
+        except subprocess.TimeoutExpired:
+            _set(seconds=round(time.time() - started))
+    if _process is process:
+        _process = None
+    if _mine() and not _stop.is_set():
+        _set(state="done", seconds=round(time.time() - started))

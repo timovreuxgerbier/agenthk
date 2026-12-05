@@ -34,3 +34,21 @@ var STATES = {
   empty:  { t: "All caught up", b: "Nothing new. I'll look again when you start me.", main: "Close" },
   cap:    { t: "10 ready, the rest wait", b: "I look at 10 at a time so it never takes long.", main: "Review these 10" }
 };
+
+// Bloop's note: Ana's own words on the note's screens (Raaghavi's to reword). Bloop's question, his answers,
+// why there is no note, and the note's own lines come from Sphinx's calls (harness/note_words.py), not from here.
+var NOTE_COPY = {
+  ask: "Ask Bloop for a note",
+  see: "See Bloop's note",
+  title: "Bloop's note",
+  trying: "Bloop will try to copy the text",
+  hidden: "Bloop hid:",
+  stopped: "Stopped. Bloop didn't finish, so there's no note to show.",
+  none: "There's no note to show for this screenshot.",
+  back: "Back to this screenshot",
+  nook: "Nook",
+  nookLater: "Not now. Bloop's notes need it; you can make it here any time."
+};
+
+// The short run (Timo, Dec 1): Ana's words, Raaghavi's to reword. It always says it's short.
+var SHORT_COPY = { label: "Short run · 7 of 91 made-up screenshots" };

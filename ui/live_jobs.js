@@ -52,8 +52,12 @@ function liveGetReady() {
 }
 
 // ---- Sorting: the made-up test screenshots ----
+var liveCount = 7;   // the app always runs the short demo: 7 of the 91 made-up screenshots (Ana, Dec 1).
+                    // The full 91 is the testers' measured test ("For testers" in the kit).
+
 function liveSort() {
   show("s-sorting");
+  document.querySelector("#s-sorting .track").style.visibility = "visible";
   var title = document.getElementById("sort-title"), sub = document.getElementById("sort-sub"),
       fill = document.getElementById("sort-fill"), count = document.getElementById("sort-count"),
       notice = document.getElementById("sort-notice"), review = document.getElementById("sort-review");
@@ -61,16 +65,16 @@ function liveSort() {
   again.hidden = true; again.onclick = liveSort;   // Sphinx, Dec 1: after a stop, a way forward right here
   review.hidden = true; fill.style.width = "0%"; count.textContent = ""; notice.textContent = "";
   title.textContent = "Getting ready to look";
-  sub.textContent = "On this computer, made-up test screenshots only. Nothing is moved, renamed or deleted.";
+  sub.textContent = (liveCount ? SHORT_COPY.label + ". " : "On this computer, made-up test screenshots only. ") + "Nothing is moved, renamed or deleted.";
   document.getElementById("sort-later").textContent = "Back to start";
-  livePost("/api/run", function (job, why) {
+  liveSend("/api/run", liveCount ? JSON.stringify({ count: liveCount }) : "{}", function (job, why) {
     if (!job) {   // e.g. the cloud is on: fix it, then try again here
       title.textContent = "Shyft can't start yet"; sub.textContent = why;
       again.textContent = "Try again"; again.hidden = false; again.focus(); return;
     }
     liveStopButton("sort-stop", true);
     liveFollow(function (j) {
-      if (j.notice && j.notice.length && !notice.textContent) notice.textContent = j.notice.join("\n");
+      if (j.notice && j.notice.length && !notice.textContent) liveNotice(notice, j.notice);
       if (j.total) {
         fill.style.width = Math.round((j.zippy_done + j.done) / (2 * j.total) * 100) + "%";
         title.textContent = j.phase === "zippy" ? "Zippy is checking for private screenshots" : "Rick is suggesting what to do";
@@ -96,4 +100,14 @@ function liveSort() {
       }
     });
   });
+}
+
+// The "where your files are" notice, as run.py prints it (its lines are pinned: shown word for word, never
+// taken apart). Only the look: the first line as a small heading, then one row per line, in a calm card.
+function liveNotice(box, lines) {
+  box.textContent = ""; box.className = "small notice";
+  box.appendChild(liveEl("p", "eyebrow", lines[0]));
+  var ul = liveEl("ul", "");
+  lines.slice(1).forEach(function (l) { ul.appendChild(liveEl("li", "", l)); });
+  box.appendChild(ul);
 }

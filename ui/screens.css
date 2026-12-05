@@ -46,7 +46,7 @@ body.big .window{min-height:calc(100vh / 1.25 - 40px)}
 #need-help{white-space:pre-line}
 
 /* Stage 2: the where-notice from run.py keeps its line breaks */
-#sort-notice{white-space:pre-line;text-align:left;max-width:34em;margin:12px auto 0}
+#sort-notice{text-align:left;max-width:34em;margin:12px auto 0}
 
 /* Stage 4: Shyft's own window. Windows already draws the title bar, so the screens fill the window:
    no pretend frame (dots, second title, border, margin). "Dark mode" stays, top right. Prototype unchanged. */
@@ -55,3 +55,16 @@ html.in-app .page{max-width:none;gap:0}
 html.in-app .window{min-height:100vh;border:0;border-radius:0}
 html.in-app .chrome{border-bottom:0;justify-content:flex-end;height:44px}
 html.in-app .chrome span,html.in-app .chrome p{display:none}
+
+/* Bloop's note: the copy reads as plain text, keeps its lines, and stays calm (live_note.js). */
+.notetext{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-height:320px;overflow:auto;font-size:15px;line-height:1.55}
+#s-note .preview{min-height:240px}
+#s-note .rgrid{align-items:start}
+#s-note h1{font-size:26px;line-height:1.25;margin:0}
+/* A heading that takes focus on purpose (so no answer looks chosen) needs no focus frame. */
+h1[tabindex="-1"]:focus{outline:none}
+/* The where-notice (live_jobs.js): a calm card, a small heading, one row per printed line. */
+.notice{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.notice .eyebrow{margin:0 0 6px}
+.notice ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.notice li{color:var(--text);line-height:1.45}

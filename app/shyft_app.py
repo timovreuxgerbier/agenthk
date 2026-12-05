@@ -36,7 +36,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # the project folder, so "app" can be found
-from app import checks, jobs, review_api   # noqa: E402 (after the path line on purpose)
+from app import checks, jobs, note_api, review_api   # noqa: E402 (after the path line on purpose)
 
 UI = checks.ROOT / "ui"
 SHOWN = {".html", ".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".webp", ".gif"}
@@ -113,6 +113,11 @@ def make_handler(key, host):
                 return self._send(code, body, kind) if kind else self._send(code, body)
             if path == "/api/can-undo":
                 return self._send(*review_api.can_undo())
+            if path == "/api/nook":                 # Bloop's note and the Nook (app/note_api.py)
+                return self._send(*note_api.nook_state())
+            if path in ("/api/note-question", "/api/note-result"):
+                item_id = parse_qs(urlsplit(self.path).query).get("id", [""])[0]
+                return self._send(*(note_api.question if path.endswith("question") else note_api.result)(item_id))
             if path.startswith("/api/"):
                 return self._send(404, {"error": "Unknown."})
             return self._file(path)
@@ -141,8 +146,17 @@ def make_handler(key, host):
                 self._send(200, {"bye": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return None
-            if path in ("/api/get-ready", "/api/run"):
-                started, answer = (jobs.get_ready if path == "/api/get-ready" else jobs.sort)()
+            if path == "/api/run":   # {"count": 7} for the short run (Timo, Dec 1); nothing for all
+                try:
+                    count = json.loads(body.decode("utf-8")).get("count") if body else None
+                except (ValueError, AttributeError):
+                    count = "unreadable"
+                if count not in (None, jobs.SHORT):
+                    return self._send(400, {"error": "Shyft runs all the made-up screenshots, or " + str(jobs.SHORT) + "."})
+                started, answer = jobs.sort(count)
+                return self._send(200, answer) if started else self._send(409, {"error": answer})
+            if path == "/api/get-ready":
+                started, answer = jobs.get_ready()
                 return self._send(200, answer) if started else self._send(409, {"error": answer})
             if path == "/api/apply":
                 if not body:
@@ -150,6 +164,10 @@ def make_handler(key, host):
                 return self._send(*review_api.apply(body))
             if path == "/api/undo":
                 return self._send(*review_api.undo())
+            if path == "/api/nook":
+                return self._send(*note_api.make_nook())
+            if path == "/api/note":
+                return self._send(*note_api.start(body))
             if path == "/api/stop":
                 jobs.stop()
                 return self._send(200, jobs.snapshot())

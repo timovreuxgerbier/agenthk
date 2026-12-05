@@ -10,6 +10,8 @@ var LIVE = (function () {
 })();
 if (LIVE) {   // stage 4: in Shyft's own window, its own title, and no pretend window frame (one title bar, Windows')
   document.title = "Shyft";
+  document.querySelector("#s-need .eyebrow").textContent = "Setup 1 of 3";                // the app has no folder step yet
+  document.querySelector("#s-work .eyebrow").textContent = "Setup 3 of 3 · optional";
   document.documentElement.classList.add("in-app");
 }
 
@@ -67,7 +69,7 @@ function liveReview(cb) {   // cb(true) when this run's review is loaded, cb(fal
     if (!review || !review.items) return cb && cb(false);
     window.SAMPLE_REVIEW = review;
     window.SAMPLE_PREVIEWS = {};          // stage 3: pictures come one at a time from the server (live_review.js)
-    window.REVIEW_SOURCE = "Real run";
+    window.REVIEW_SOURCE = liveCount ? SHORT_COPY.label : "Real run";   // a short run says so on every card
     if (cb) cb(true);
   });
 }
