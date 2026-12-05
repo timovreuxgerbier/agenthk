@@ -17,7 +17,7 @@ import time
 import urllib.request
 
 from app import checks, run_end
-from harness import where_check   # only its first lines: the box is found by them
+from harness import door, where_check   # where_check: only its first lines: the box is found by them
 
 RUN_LINE = re.compile(r"^Run (\S+): (\d+) screenshot\(s\), ")   # Stage 3: the run's id, to match its review (pinned by Sphinx)
 SAVED, NO_REVIEW = "Review saved: ", "No review: "                 # the run's last line with --review (stage 0.4)
@@ -158,6 +158,10 @@ def loaded_set():
     return use_set.active()
 
 
+def door_open():   # S40 (D112): the home's door is open, so a run reads the originals there (D38: the harness finds it)
+    return door.folder() is not None
+
+
 def model_check():
     """(why it can't run, or None; the status). What any model call needs: Ollama running, its cloud off,
     the two measured builds here. Sorting and Bloop's note both ask this first."""
@@ -180,7 +184,7 @@ SHORT = 7   # the short run (Timo, Dec 1): the 7 newest made-up screenshots. 7 o
 def sort(count=None):
     """Start run.py with the two measured builds, by the names they are under (found by id, D27) on the made-up test set. Refuses, in plain
     words, when a run couldn't work: the wrong set loaded, models missing, the cloud on."""
-    if loaded_set() != "synthetic":
+    if loaded_set() != "synthetic" and not door_open():   # S40: or the screenshots in Nook's door
         return False, ("Stage 2 only sorts the made-up test screenshots, and they aren't loaded. "
                        "Load them with: python3 dev/use_set.py synthetic")
     why, status = model_check()

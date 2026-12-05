@@ -65,6 +65,11 @@ def lines(sync_results, disk_result, home_state=None):
     return out
 
 
+def places(screenshots):
+    """S40: the folder this run reads (Nook's door, or screenshots/), then Shyft's own folder."""
+    return [("Your screenshots folder", screenshots), PLACES[1]]
+
+
 def report(places=PLACES):
     """Print the notice. Never raises: a broken check must not stop a run."""
     try:

@@ -5,9 +5,10 @@
 #   can_undo()                                   True when there is something to put back
 #   undo_last()                                  put back everything this review's applies changed
 #
-# The caller never names a folder or a file: everything is about the NEWEST review and that
-# run's own copies. What comes back holds ids, counts and plain words: no paths, and no file
-# names but one: D106 (Dec 4), each renamed copy's new name for Done. No model or network call.
+# The caller never names a folder or a file: everything is about the NEWEST review and its folder:
+# that run's copies, or (S40, D112) Nook's door, found through Nook, never through a path in review.json.
+# What comes back holds ids, counts and plain words: no paths, and no file names but one: D106 (Dec 4),
+# each renamed one's new name for Done. Apply also returns "record": Shyft's own counts (D113). No model call.
 # - D80: while there is something to undo, apply only does what is not done yet; when nothing
 #   is left it is refused (ALREADY). Undo puts back every receipt of this review in one go.
 # - D82: a stop partway comes back as an answer, with the files never reached. Refused (nothing
@@ -18,30 +19,29 @@
 import json
 import threading
 
-from harness import execute, ids, receipt, records, review_write, undo
+from harness import door, execute, ids, receipt, record_count, records, review_write, undo
 
 LOCK = threading.RLock()
 Refused = execute.Refused
 ALREADY = "Already applied. Undo first to change your mind."
 NO_REVIEW = "There is no review yet. Run Shyft first."
 BAD_REVIEW = "Shyft could not read the review, so nothing changed. Run Shyft again."
-NO_COPIES = "This review's copies are not where Shyft keeps them, so nothing changed. Run Shyft again."
+NO_COPIES = "This review's screenshots are not where Shyft keeps them, so nothing changed. Run Shyft again."
 BAD_RECEIPT = "One of Shyft's receipts can't be read, so Shyft won't change anything until it is looked at."
 BAD_DECISIONS = "Shyft could not read these decisions, so nothing changed."
 NOT_REACHED = "Shyft stopped before it got to this one. Nothing about it changed."
-NO_RECEIPT = ("Shyft stopped and could not write down what it changed. Some files may have "
-              "changed. Look at them by hand before doing anything else.")
+NO_RECEIPT = "Shyft stopped and could not write down what it changed. Some files may have changed. Look at them by hand before doing anything else."
 PNG, JPG = b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff"
 
 
 def _review():
-    """(review, the folder of its copies) for the newest review, or Refused in plain words."""
+    """(review, its folder: the run's copies or Nook's door) for the newest review, or Refused."""
     path = records.review_to_read()
     if path is None:
         raise Refused(NO_REVIEW)
     try:
         review = json.loads(path.read_text(encoding="utf-8"))
-        folder = review_write.copies(review.get("run_id"))
+        folder = door.review_folder(review)
     except (OSError, ValueError, AttributeError, review_write.Problem):
         raise Refused(BAD_REVIEW)
     if not folder.is_dir():
@@ -107,7 +107,7 @@ def apply_decisions(decisions):
                 raise Refused(ALREADY)
         stopped = False
         try:
-            execute.apply(folder, folder, review, dict(decisions, decisions=todo))
+            execute.apply(folder, folder, review, dict(decisions, decisions=todo), bin_folder=door.review_bin(review))
         except Refused:
             raise
         except Exception:                      # D82: a stop is an answer; the receipt says what happened
@@ -128,7 +128,7 @@ def apply_decisions(decisions):
         counts["not_done"] = len(not_done)
         renamed = [{"id": s["id"], "note": "Now called " + s["to_name"]} for s in steps if s["outcome"] == "renamed"]
         return {"stopped": stopped, "recorded": True, "run_id": review["run_id"], "counts": counts, "renamed": renamed,
-                "already_applied": len(asked) - len(todo), "not_done": not_done, "can_undo": can_undo()}
+                "already_applied": len(asked) - len(todo), "not_done": not_done, "can_undo": can_undo(), "record": record_count.after_apply(folder)}
 
 
 def undo_last():

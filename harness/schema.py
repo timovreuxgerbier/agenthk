@@ -39,10 +39,12 @@ CALL_TIMEOUT_SECONDS = 300
 
 # ---- Run limits (proposal: 10 files, 15 calls, 5 minutes) -----------------
 # Enforced by harness/caps.py. A run stops cleanly when any limit is reached.
-# Since S8 each screenshot costs 2 calls (Zippy + Pip), so 15 calls cover ~7 files.
+# Since S8 each screenshot costs 2 calls (Zippy + Pip). S41 (Sphinx: "Confirmed with 2 looks"):
+# with memory, a screenshot that needs a name costs a 3rd (Rick's second look, text only), so the cap
+# went from 15 to 22: three calls for each of the short 7, plus one (as 15 was two each, plus one).
 DEFAULT_MAX_FILES = 3
 MAX_FILES_PER_RUN = 10
-MAX_CALLS_PER_RUN = 15
+MAX_CALLS_PER_RUN = 22
 MAX_RUN_SECONDS = 300
 CONFIDENCE_FLOOR = 0.6       # below this a proposal is flagged as a guess
 
@@ -92,6 +94,13 @@ PROPOSAL_SHAPE = {
     "required": PROPOSAL_FIELDS,
 }
 
+# S41 (C, D116): Rick's second look answers a name and nothing else. Ollama enforces it.
+RENAME_SHAPE = {
+    "type": "object",
+    "properties": {"new_name": {"type": "string"}},
+    "required": ["new_name"],
+}
+
 # One trace line. Every lane that writes to the trace uses exactly these keys.
 # "gate" is Zippy's verdict {"kind", "confidence"}; missing in runs before S8.
 # S10: "zippy_model" and "zippy_seconds" are Zippy's own model and time (Pip's is "model").
@@ -105,4 +114,5 @@ TRACE_FIELDS = [
     "run_id", "time", "file", "model", "zippy_model", "seconds", "zippy_seconds", "gate",
     "zippy_usage", "pip_usage",
     "raw_output", "check_problems", "flagged", "user_decision",
+    "second_look", "second_usage",   # S41: Rick's second look (his raw answer) and its cost; None without one
 ]
