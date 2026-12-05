@@ -28,7 +28,7 @@
 import sys
 import time
 
-from harness import schema, prefilter, context, trace, caps, gate, pipeline, batch, where_check, records, review_write, door, home_words
+from harness import schema, prefilter, context, trace, caps, gate, pipeline, batch, where_check, records, review_write, door, home_words, memory
 from harness.one_line import one_line
 from harness import run_ending
 from harness.run_args import ONE_BY_ONE, REVIEW, read_args
@@ -67,7 +67,7 @@ def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=Fal
     if review and review_write.stop_before(reading):   # asked before any model call
         return run_ending.NOT_STARTED
     zippy_model = zippy_model or model
-    texts = {"pip": context.read_spec(), "zippy": gate.read_instructions()}
+    texts = {"pip": context.read_spec(), "zippy": gate.read_instructions(), "memory": memory.load(reading)}   # S41: the door only
     for file_name, text in (("spec.md", texts["pip"]), ("zippy.md", texts["zippy"])):
         if text is None:
             print("Missing " + file_name + " in the project folder.")

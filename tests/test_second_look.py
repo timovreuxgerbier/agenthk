@@ -8,7 +8,7 @@
 import json
 from unittest import mock
 
-from harness import caps, cloud_lock, pipeline, review_items, schema, trace
+from harness import caps, cloud_lock, naming, pipeline, review_items, schema, trace
 from tests.learning_world import LearningWorld, lesson
 from tests.review_world import PIP
 
@@ -60,6 +60,13 @@ class TestSecondLook(LearningWorld):
         self.assertEqual(shown["new_name"], "palette-ocean-colours")
         for key in ("action", "reason", "confidence", "why_saved", "needs_ok", "state"):
             self.assertEqual(shown[key], first[key], key)
+        import sys                                                     # break-test fix: what is printed too
+        self.assertIn("  Action:      keep_image", sys.stdout.getvalue())
+        from harness import rename_look
+        before = json.loads(FIRST)
+        after = rename_look.final(before, json.dumps({"new_name": "palette-ocean", "action": "to_be_deleted"}))
+        self.assertEqual({k: v for k, v in after.items() if k != "new_name"},
+                         {k: v for k, v in before.items() if k != "new_name"})
 
     def test_the_second_call_is_text_only_and_answers_a_name_only(self):              # S2
         buddies = Buddies()
@@ -108,8 +115,10 @@ class TestSecondLook(LearningWorld):
             self.assertEqual(review_items.proposed(row)["new_name"], "ocean-colours", second)
 
     def test_a_second_name_is_cleaned_like_any_name(self):                            # S5
-        row, _ = self.finish(Buddies(second=json.dumps({"new_name": "Palette Ocean Colours 2026-12-05.png"})))
-        self.assertEqual(review_items.proposed(row)["new_name"], "palette-ocean-colours")
+        said = "Palette Ocean Colours 2026-12-05.png"          # S41 hiccup 1: first written as if short numbers went too
+        row, _ = self.finish(Buddies(second=json.dumps({"new_name": said})))
+        self.assertEqual(review_items.proposed(row)["new_name"], naming.clean_name(said))
+        self.assertNotIn("2026", review_items.proposed(row)["new_name"])
 
     def test_the_cloud_lock_still_stops_the_run_on_the_second_look(self):            # S6
         with self.assertRaises(pipeline.Stopped):

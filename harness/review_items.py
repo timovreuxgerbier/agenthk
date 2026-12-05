@@ -19,7 +19,8 @@ def pip_answer(row):
 def proposed(row):
     """What Shyft proposed for one trace line, from the trace alone: no file is opened.
     S40 (build B): harness/record_count.py reads Rick's proposals through this, so the review
-    and the record can never disagree on what he proposed."""
+    and the record can never disagree on what he proposed.
+    S41 (C): when his second look gave a usable name, that is the name proposed (what she is shown)."""
     file = row["file"]
     gate = row.get("gate") or {}
     kind = gate.get("kind")
@@ -36,6 +37,8 @@ def proposed(row):
     else:
         action = answer.get("action")
         confidence = answer.get("confidence")
+        second = naming.name_from(row.get("second_look"))                       # S41: his second look
+        answer = dict(answer, new_name=second) if second else answer             # changes the name only
         unsure = (row.get("flagged") or row.get("check_problems")
                   or not isinstance(confidence, (int, float)) or confidence < schema.CONFIDENCE_FLOOR)
         if action not in ("keep_image", "keep_text", "to_be_deleted"):

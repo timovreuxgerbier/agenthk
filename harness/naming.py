@@ -72,3 +72,14 @@ def rename_problem(proposal, file_name):
     if needs_rename(proposal, file_name) and not rename_for(proposal, file_name):
         return "kept screenshot has a meaningless name but no usable new name"
     return None
+
+
+def name_from(raw):
+    """S41: the cleaned name in Rick's second look ({"new_name": ...}), or "" if there is none to use.
+    Read by the review and the record (harness/review_items.py) and by the run (harness/rename_look.py)."""
+    import json
+    try:
+        answer = json.loads(raw) if isinstance(raw, str) else None
+    except ValueError:
+        return ""
+    return clean_name(answer.get("new_name")) if isinstance(answer, dict) else ""

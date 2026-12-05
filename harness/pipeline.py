@@ -8,12 +8,13 @@
 # S14: harness/batch.py calls look() on a chunk of files, then finish() on the same chunk,
 # so each model loads once per chunk. Same steps, same answers, same trace lines.
 # S10: Zippy may run on its own model. S11: router.take_usage() after each model call.
+# S41: with memory, a screenshot that needs a name gets Rick's second look (harness/rename_look.py).
 
 import json
 import time
 import urllib.error
 
-from harness import check, cloud_lock, context, gate, naming, router, trace
+from harness import check, cloud_lock, context, gate, naming, rename_look, router, trace
 from harness.one_line import one_line   # S34, tripwire 15: outside text prints on one line
 from harness.pipeline_show import show  # S34: split out; pipeline.show still answers
 
@@ -113,6 +114,15 @@ def finish(label, image, entry, model, texts, copies, limits, announce=False):
     rename_problem = naming.rename_problem(proposal, image.name)
     if rename_problem:
         problems.append(rename_problem)
+    picked = rename_look.wanted(proposal, image.name, verdict, texts.get("memory"), limits)
+    if picked:                                   # S41: Rick's second look, the name only (rename_look.py)
+        limits.record_call()
+        try:
+            entry["second_look"] = _call(model, rename_look.ask, model, proposal, texts["memory"], picked)
+            entry["second_usage"] = router.take_usage()
+        except TimeoutError:
+            pass                                 # his first name stands
+        proposal = rename_look.final(proposal, entry.get("second_look"))
     flagged = check.is_flagged(proposal, problems)
     show(proposal, problems, flagged, image.name, verdict)
     entry.update({"raw_output": raw, "check_problems": problems, "flagged": flagged})

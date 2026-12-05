@@ -7,6 +7,8 @@
 #   add --yes-unchecked  to make it where Shyft couldn't check
 #   python3 -m harness.home_cli door                S40 (D112): open the door, "Screenshots For Sorting",
 #                                                   inside it, and print how to route Windows' screenshots there
+#   python3 -m harness.home_cli record              S41: your record with Shyft in the door (B), and how many of
+#                                                   your changes were names and how many actions. Counts only.
 
 import sys
 from pathlib import Path
@@ -46,8 +48,17 @@ def main(args):
         ok, lines = door.make()
         print("\n".join(lines))
         return 0 if ok else 1
+    if args[0] == "record":
+        from harness import record_count
+        place = door.folder()
+        if place is None:
+            print("Nook's door isn't open, so there is no record to count.")
+            return 1
+        print(record_count.words(record_count.count(place)))
+        print(record_count.split_words(record_count.changes(place)))
+        return 0
     if args[0] != "make":
-        print("Use: python3 -m harness.home_cli  |  make [folder] [--yes-onedrive] [--yes-unchecked]  |  door")
+        print("Use: python3 -m harness.home_cli  |  make [folder] [--yes-onedrive] [--yes-unchecked]  |  door  |  record")
         return 2
     rest = [a for a in args[1:] if not a.startswith("--")]
     ok, lines = home.make(rest[0] if rest else None, "--yes-onedrive" in args, "--yes-unchecked" in args)

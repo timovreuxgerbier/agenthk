@@ -81,7 +81,21 @@ class TestWhoReadsIt(LearningWorld):
         self.apply()
         (self.shots / "Screenshot (1).png").write_bytes(b"\x89PNG\r\n\x1a\nmade-up")
         self.assertIsNone(self.texts_of(True)["memory"])
-        self.assertIsNone(memory().load(schema.SCREENSHOTS))
+        everywhere = memory().record_count.applied(self.door)      # break-test fix: lessons in ANY folder
+        with mock.patch.object(memory().record_count, "applied", lambda folder: everywhere):
+            self.assertIsNone(memory().load(schema.SCREENSHOTS))
+            self.assertIsNotNone(memory().load(self.door))
+
+    def test_a_move_or_a_keep_is_never_a_lesson_even_with_a_meaningful_name(self):   # M1 (break-test fix)
+        row = {"run_id": "R", "file": "Screenshot (1).png", "gate": {"kind": "none", "confidence": 0.9},
+               "pip_usage": {"tokens": 1}, "check_problems": [], "flagged": False,
+               "raw_output": json.dumps({"reason": "A photo.", "new_name": "beach-photo", "action": "to_be_deleted",
+                                         "confidence": 0.9})}
+        for outcome in ("moved", "kept"):
+            step = {"id": "x", "state": "open", "outcome": outcome, "from_name": "Screenshot (1).png",
+                    "to_name": "old-holiday-photo.png", "asked": "old-holiday-photo"}
+            with mock.patch.object(memory().record_count, "applied", lambda folder: [("R", step, row)]):
+                self.assertIsNone(memory().load(self.door), outcome)
 
 
 class TestWhatRickReads(LearningWorld):
@@ -113,7 +127,8 @@ class TestWhatRickReads(LearningWorld):
                                 lesson("spring-colours", "palette-spring-colours", "keep_image", "R4"),
                                 lesson("tax-dates", "notes-tax-dates", "keep_text", "R5"),
                                 lesson("cafe-hours", "place-cafe-hours", "keep_text", "R6"),
-                                lesson("logo-ideas", "logo-ideas-blue", "keep_image", "R7")])
+                                lesson("logo-ideas", "logo-ideas-blue", "keep_image", "R7"),
+                                lesson("figma-shortcuts", "notes-figma-shortcuts", "keep_text", "R8")])   # break-test fix
         picked = memory().pick(found, {"action": "keep_image", "new_name": "ocean-colours",
                                        "reason": "A colour palette in Figma."})
         self.assertEqual([one["hers"] for one in picked][:2], ["palette-spring-colours", "palette-bakery-colours"])
