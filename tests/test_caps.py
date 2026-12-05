@@ -34,7 +34,7 @@ class TestRunCaps(unittest.TestCase):
 
     def test_defaults_come_from_schema(self):
         caps = RunCaps()
-        self.assertEqual((caps.max_files, caps.max_calls, caps.max_seconds), (10, 15, 300))
+        self.assertEqual((caps.max_files, caps.max_calls, caps.max_seconds), (10, 22, 300))   # S41 ruling: 15 -> 22 (three calls for each of the short 7, plus one)
 
     def test_run_asking_for_14_screenshots_gets_10(self):
         # Same path as run.py: prefilter picks, then caps limits. 14 fake files, no model.
