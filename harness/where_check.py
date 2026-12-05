@@ -37,9 +37,9 @@ def sync_line(label, result):
 def disk_line(result):
     answer, reason = result
     if answer == disk_check.ENCRYPTED:
-        return "This laptop's disk is encrypted, Windows says."
+        return "Windows says this laptop's disk is encrypted."   # Sphinx's ruling, Dec 4
     if answer == disk_check.NOT_ENCRYPTED:
-        return "This laptop's disk isn't encrypted: anyone holding it could read these files."
+        return "Windows says this laptop's disk isn't encrypted. Someone with the laptop in hand could read these files."
     return "Couldn't tell whether this laptop's disk is encrypted (" + str(reason) + ")."
 
 

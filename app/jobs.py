@@ -108,7 +108,7 @@ def get_ready():
     own model, and the person decides (the screen says so)."""
     status = checks.status()
     if not status["ollama"]["running"]:
-        return False, "Ollama isn't running. Open it (the llama icon), then try again."
+        return False, "Ollama isn't running. Close Shyft and open it again: Shyft starts Ollama for you, with its cloud off."
     missing = [m for m in status["models"] if not m["found"]]
     if not missing:
         return False, "Nothing to download."
@@ -164,7 +164,7 @@ def model_check():
     status = checks.status()
     o = status["ollama"]
     if not o["running"]:
-        return "Ollama isn't running. Open it (the llama icon), then try again.", status
+        return "Ollama isn't running. Close Shyft and open it again: Shyft starts Ollama for you, with its cloud off.", status
     if o["cloud"] == "too_old":
         return "This Ollama can't say whether its cloud is off. Update it from ollama.com/download.", status
     if o["cloud"] == "on":

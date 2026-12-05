@@ -48,10 +48,10 @@ class Words(unittest.TestCase):   # Dec 4 words (Sphinx): one calm line, or each
     def test_encrypted_only_when_windows_says(self):
         for disk in ((d.NOT_ENCRYPTED, None), (d.UNKNOWN, "r")):
             text = notice((s.NO_SIGN, None), (s.NO_SIGN, None), disk)
-            self.assertNotIn("This laptop's disk is encrypted", text)
-        self.assertIn("This laptop's disk is encrypted, Windows says.",
+            self.assertNotIn("Windows says this laptop's disk is encrypted.", text)
+        self.assertIn("Windows says this laptop's disk is encrypted.",
                       notice((s.NO_SIGN, None), (s.NO_SIGN, None), (d.ENCRYPTED, None)))
-        self.assertIn("This laptop's disk isn't encrypted: anyone holding it could read these files.",
+        self.assertIn("Windows says this laptop's disk isn't encrypted. Someone with the laptop in hand could read these files.",
                       notice((s.NO_SIGN, None), (s.NO_SIGN, None), (d.NOT_ENCRYPTED, None)))
 
     def test_always_says_the_run_goes_on(self):
