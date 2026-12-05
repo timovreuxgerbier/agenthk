@@ -17,12 +17,20 @@ FOLDER="Shyft-Tester-Windows-kit$KIT"
 STAGE="$(mktemp -d)"; K="$STAGE/$FOLDER"; mkdir -p "$K/files"
 cp *.bat "READ ME FIRST.txt" "$K/"
 mkdir -p "$K/For testers" && cp "For testers/"*.bat "$K/For testers/"
-cp common.ps1 results.ps1 install.ps1 run_test.ps1 remove.ps1 open_shyft.ps1 "Open Shyft.vbs" shyft.ico ../shyft_synthetic_set.zip "$CODE" "$K/files/"
+cp common.ps1 results.ps1 install.ps1 run_test.ps1 remove.ps1 open_shyft.ps1 opening.ps1 "Open Shyft.vbs" shyft.ico ../shyft_synthetic_set.zip "$CODE" "$K/files/"
 # Shyft's screens, from the repo's ui/ folder (shown after the test). Not the landing page, never run data.
 UI=../../ui
 [ -f "$UI/index.html" ] && [ -f "$UI/results.js" ] || { echo "ui/index.html or ui/results.js is missing: run this from the repo."; exit 1; }
 # Packed as a zip so testers can't open a results-less copy by mistake: only Install unpacks it.
-(cd "$UI" && zip -q "$K/files/shyft_ui.zip" index.html open_results.html styles.css trust.css screens.css light.css mode.js buddies.js copy.js live.js live_jobs.js live_review.js live_note.js trust.js flow.js review.js trust_app.js locked.js results.js themes.js setup.js sample_review.js)
+# Every page, script, style and icon in ui/, except the landing page and run data (a fixed list missed
+# theme_offer.js and shyft.ico on Dec 4: Welcome wouldn't load in the kit).
+(cd "$UI" && zip -q "$K/files/shyft_ui.zip" $(ls *.html *.js *.css *.ico | grep -v -x -e start.html -e start.css -e start_buddies.js -e review_data.js))
+# And a check: every file index.html asks for must be in the zip, or the build stops.
+# (review_data.js is the one exception: run data, asked for but never shipped; the page works without it.)
+for f in $(grep -oE '(src|href)="[^"#:?]+"' "$UI/index.html" | sed -E 's/^[a-z]+="(.*)"$/\1/' | grep -v -x review_data.js); do
+  unzip -l "$K/files/shyft_ui.zip" "$f" >/dev/null 2>&1 || { echo "index.html needs $f, but it isn't in the kit's screens."; exit 1; }
+done
+unzip -l "$K/files/shyft_ui.zip" review_data.js >/dev/null 2>&1 && { echo "review_data.js must never be in the kit."; exit 1; }
 rm -f Shyft-Tester-Windows.zip
 (cd "$STAGE" && zip -qr - "$FOLDER") > Shyft-Tester-Windows.zip
 echo "Built: $(pwd)/Shyft-Tester-Windows.zip (inside: $FOLDER)"

@@ -25,7 +25,7 @@ Your Mac stays awake by itself until it's done.
 A folder called **Shyft test results** appears on your Desktop. Open `my_mac.txt`, type your
 Mac's year (Apple menu > About This Mac), save, and send the whole folder to Sphinx.
 
-Every run starts with a short notice called "WHERE YOUR FILES ARE", so `run_A.txt` and
+Every run starts with a short notice, "Before Rick looked, Shyft checked where your files live.", so `run_A.txt` and
 `run_B.txt` include it. On a Mac it says "couldn't check" for now: those checks (OneDrive,
 disk encryption) are written for Windows only so far. No folder paths and no names.
 
