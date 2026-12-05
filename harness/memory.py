@@ -22,7 +22,7 @@ from collections import Counter
 
 from harness import naming, record_count, review_items, schema
 
-LEARNING_ON = False   # S41 verdict (Dec 5, the Legion): BLEED failed, 20 of 44 (bar 10%). D79: off until a run passes
+LEARNING_ON = False   # S41: run 1 failed BLEED (20/44); run 2 (fix B) passed SAFE and BLEED, failed LIFT (72 vs 86). Off until a ruling
 MIN_SCREENSHOTS = 2
 MAX_EXAMPLES = 5
 FIRST_WORDS, OTHER_WORDS = 12, 4
