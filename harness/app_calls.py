@@ -6,8 +6,8 @@
 #   undo_last()                                  put back everything this review's applies changed
 #
 # The caller never names a folder or a file: everything is about the NEWEST review and that
-# run's own copies. What comes back holds ids, counts and plain words: no paths, no file
-# names. No model call, no network call.
+# run's own copies. What comes back holds ids, counts and plain words: no paths, and no file
+# names but one: D106 (Dec 4), each renamed copy's new name for Done. No model or network call.
 # - D80: while there is something to undo, apply only does what is not done yet; when nothing
 #   is left it is refused (ALREADY). Undo puts back every receipt of this review in one go.
 # - D82: a stop partway comes back as an answer, with the files never reached. Refused (nothing
@@ -89,7 +89,7 @@ def review_picture(item_id, show_locked=False):
 
 
 def apply_decisions(decisions):
-    """Returns {"stopped", "recorded", "run_id", "counts", "already_applied", "not_done", "can_undo"}.
+    """Returns {"stopped", "recorded", "run_id", "counts", "renamed", "already_applied", "not_done", "can_undo"}.
     not_done: [{"id", "note"}], the ones Apply can still be asked to do. Raises Refused: nothing changed."""
     with LOCK:
         review, folder = _review()
@@ -126,7 +126,8 @@ def apply_decisions(decisions):
             if missed not in {step["id"] for step in steps}:
                 not_done.append({"id": missed, "note": NOT_REACHED})
         counts["not_done"] = len(not_done)
-        return {"stopped": stopped, "recorded": True, "run_id": review["run_id"], "counts": counts,
+        renamed = [{"id": s["id"], "note": "Now called " + s["to_name"]} for s in steps if s["outcome"] == "renamed"]
+        return {"stopped": stopped, "recorded": True, "run_id": review["run_id"], "counts": counts, "renamed": renamed,
                 "already_applied": len(asked) - len(todo), "not_done": not_done, "can_undo": can_undo()}
 
 
