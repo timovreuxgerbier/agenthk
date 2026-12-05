@@ -134,3 +134,12 @@ class TestWhatRickReads(LearningWorld):
         self.assertEqual([one["hers"] for one in picked][:2], ["palette-spring-colours", "palette-bakery-colours"])
         self.assertTrue(all(one["action"] == "keep_image" for one in picked[:3]))
         self.assertLessEqual(len(picked), 5)
+
+
+
+class TestShippedState(LearningWorld):
+    def test_learning_ships_switched_off_after_the_s41_verdict(self):                # S41 verdict (D79)
+        """The file as shipped says off (the tests above switch it on for themselves)."""
+        from pathlib import Path
+        text = (Path(__file__).resolve().parent.parent / "harness" / "memory.py").read_text(encoding="utf-8")
+        self.assertIn("\nLEARNING_ON = False", text, "BLEED failed 20 of 44: on again only after a run passes its bars")

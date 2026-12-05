@@ -3,8 +3,9 @@
 # temporary folders only; never the real home, trace.jsonl, screenshots/ or demo/.
 
 import json
+from unittest import mock
 
-from harness import app_calls
+from harness import app_calls, memory
 from tests.door_world import DoorWorld
 from tests.review_world import PIP
 
@@ -40,6 +41,9 @@ def lesson(rick, hers, action="keep_text", run_id="R"):
 class LearningWorld(DoorWorld):
     def setUp(self):
         super().setUp()
+        on = mock.patch.object(memory, "LEARNING_ON", True)   # S41 verdict: shipped OFF; the mechanism is tested ON
+        on.start()
+        self.addCleanup(on.stop)
         self.review = self.door_review(run_id="DOOR-A", kinds=KINDS, answers=ANSWERS)
 
     def apply(self, wants=None):
