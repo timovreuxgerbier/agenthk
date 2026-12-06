@@ -16,17 +16,15 @@ def pip_answer(row):
         return {}
 
 
-def item(row, copy, folder):
-    """The review item for one trace line. copy: this run's copy of the screenshot, inside folder.
-    The id comes from the file's place INSIDE that folder and its bytes, so the same file has
-    the same id in every run (contract 0.2), wherever the folder itself sits."""
+def proposed(row):
+    """What Shyft proposed for one trace line, from the trace alone: no file is opened.
+    S40 (build B): harness/record_count.py reads Rick's proposals through this, so the review
+    and the record can never disagree on what he proposed."""
     file = row["file"]
     gate = row.get("gate") or {}
     kind = gate.get("kind")
     answer = pip_answer(row)
-    base = {"id": ids.stable_id(copy, folder), "file": file,
-            "file_date": date.fromtimestamp(copy.stat().st_mtime).isoformat(),
-            "kind": "none", "action": None, "new_name": None, "reason": None,
+    base = {"kind": "none", "action": None, "new_name": None, "reason": None,
             "why_saved": None, "confidence": None, "needs_ok": False, "copy_of": None}
     if kind not in schema.GATE_KINDS and kind != schema.GATE_CLEAR:
         base.update(state="locked", kind="gate_error", needs_ok=True)          # broken answer: locked
@@ -46,4 +44,15 @@ def item(row, copy, folder):
                     why_saved=answer.get("why_saved_guess"), confidence=confidence,
                     needs_ok=bool(unsure),
                     new_name=naming.gated_rename(answer, file, gate) or None)    # D18: what code applies
+    return base
+
+
+def item(row, copy, folder):
+    """The review item for one trace line. copy: this run's copy of the screenshot, inside folder.
+    The id comes from the file's place INSIDE that folder and its bytes, so the same file has
+    the same id in every run (contract 0.2), wherever the folder itself sits.
+    S40: the folder may be Nook's door, and `copy` the original in it (D112)."""
+    base = {"id": ids.stable_id(copy, folder), "file": row["file"],
+            "file_date": date.fromtimestamp(copy.stat().st_mtime).isoformat()}
+    base.update(proposed(row))
     return base

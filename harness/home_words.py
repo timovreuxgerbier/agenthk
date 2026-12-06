@@ -15,6 +15,8 @@ NAME = "My Monster Den"   # Dec 6: the team's name after the class called "Nook"
                          # first "The Waystation"). No word is put before it, so any name reads right: one line.
 RECORDS_FOLDER = "Shyft's records"   # S21: inside the home, Shyft's own records (harness/records.py)
 ABOUT_FILE = "About this folder.txt"
+DOOR = "Screenshots For Sorting"     # S40, D112: the proposal's name; harness/door.py
+BIN = "To Be Deleted"                # S40: inside the home, next to the door (execute.BIN)
 SENTENCE = (NAME + " is your folder. Shyft sorts your screenshots here, and everything in it "
             "stays yours and stays put if you remove Shyft.")
 ABOUT_TEXT = (SENTENCE + "\n\n"
