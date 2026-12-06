@@ -298,7 +298,7 @@ class D38(unittest.TestCase):
                 if name:
                     self.assertNotIn(name, self.PERSONAL, f"{path.name}:{node.lineno} uses {name}")
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    for word in ("Nook", "Shyft's records", "%USERPROFILE%", "~/"):
+                    for word in ("Nook", "My Monster Den", "Shyft's records", "%USERPROFILE%", "~/"):
                         self.assertNotIn(word, node.value, f"{path.name}:{node.lineno} names {word!r}")
 
 

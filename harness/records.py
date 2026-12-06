@@ -100,4 +100,4 @@ def review_to_read():
 def where_words(old_place):
     """One short phrase for a person: where a record goes now. No paths.
     old_place: how to say where it goes when there is no home, e.g. "Shyft's code folder"."""
-    return words.NAME if folder() is not None else old_place + " (no " + words.NAME + " to use)"
+    return words.NAME if folder() is not None else old_place + " (" + words.NAME + " isn't there to use)"

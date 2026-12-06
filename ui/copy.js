@@ -46,7 +46,7 @@ var NOTE_COPY = {
   stopped: "Stopped. Bloop didn't finish, so there's no note to show.",
   none: "There's no note to show for this screenshot.",
   back: "Back to this screenshot",
-  nook: "Nook",
+  nook: "My Monster Den",
   nookLater: "Not now. Bloop's notes need it; you can make it here any time."
 };
 

@@ -120,7 +120,7 @@ $mark = Join-Path $ShyftHome ".shyft_kit_commit"
 if ((Test-Path $mark) -and ((Get-Content $mark -Raw).Trim() -eq $CodeCommit)) { Ok "Shyft code is already here" }
 else {
   if (Test-Path $ShyftHome) {   # only ever a kit's own folder (step 1 stops at any other): an earlier kit's, or an unfinished one
-    Write-Host "    Replacing the Shyft folder an earlier kit made (its made-up screenshots and demo copies). Your Nook stays as it is."
+    Write-Host "    Replacing the Shyft folder an earlier kit made (its made-up screenshots and demo copies). My Monster Den stays as it is."
     Remove-Item -Recurse -Force $ShyftHome
   }
   $zip = Get-ChildItem -Path $PSScriptRoot -Filter $CodeZipPattern -ErrorAction SilentlyContinue | Select-Object -First 1
