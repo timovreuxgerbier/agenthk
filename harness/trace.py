@@ -36,6 +36,7 @@ def redact(entry):
     kept["raw_output"] = json.dumps({"action": "sensitive",
                                      "confidence": _answer(entry).get("confidence")})
     kept["check_problems"] = []
+    kept["second_look"] = None          # S41: a name could reveal it
     return kept
 
 

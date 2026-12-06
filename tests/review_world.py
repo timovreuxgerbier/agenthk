@@ -2,6 +2,7 @@
 # A temporary code folder with a screenshots folder, the made-up set marked as loaded, a
 # trace, and no home. Never touches the real home, trace.jsonl, screenshots/ or demo/.
 
+import io
 import json
 import os
 import tempfile
@@ -33,7 +34,9 @@ class World(unittest.TestCase):
                       mock.patch.object(schema, "SCREENSHOTS", self.shots),
                       mock.patch.object(schema, "TRACE", self.trace),
                       mock.patch.object(records, "OLD_REVIEW", self.code / "demo" / "review.json"),
-                      mock.patch.object(review_write, "WAIT", 0)):
+                      mock.patch.object(review_write, "WAIT", 0),
+                      mock.patch("sys.stdout", new_callable=io.StringIO)):   # S40: lines Shyft prints stay
+                                                                             # out of her test output
             patch.start()
             self.addCleanup(patch.stop)
 
