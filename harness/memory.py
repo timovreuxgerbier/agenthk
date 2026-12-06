@@ -22,7 +22,8 @@ from collections import Counter
 
 from harness import naming, record_count, review_items, schema
 
-LEARNING_ON = False   # S41: run 1 failed BLEED (20/44); run 2 (fix B) passed SAFE and BLEED, failed LIFT (72 vs 86). Off until a ruling
+# S41: run 1 failed BLEED (20/44); run 2 (fix B) passed SAFE and BLEED, failed LIFT (72 vs 86). Off until a ruling.
+LEARNING_ON = False   # S42 re-score (dev/sim_rescore.py): run 2's LIFT passes without S41's raise (72), but FIT 19/44, KEEP 34/44, HARM 1 fail
 MIN_SCREENSHOTS = 2
 MAX_EXAMPLES = 5
 FIRST_WORDS, OTHER_WORDS = 12, 4
