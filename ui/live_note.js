@@ -87,7 +87,7 @@ function noteBack(col, it) {
   col.appendChild(b); return b;
 }
 function noteHead(col, title) {
-  var h = liveEl("div", ""); h.innerHTML = buddy("bloop", 40); h.appendChild(liveEl("h1", "", title));
+  var h = liveEl("div", ""); h.innerHTML = buddy("bloop", 40, "", "open"); h.appendChild(liveEl("h1", "", title));
   h.style.cssText = "display:flex;align-items:center;gap:12px"; col.appendChild(h);
 }
 

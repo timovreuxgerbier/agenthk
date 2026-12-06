@@ -59,7 +59,7 @@ var WALK = [
   { t: "Screenshots go to one folder", b: "Take them like you always do. They land in Screenshots For Sorting, the only folder Rick looks at.",
     a: function () { return '<div class="folder">Screenshots<br>For Sorting</div>'; } },
   { t: "Rick looks when you start Shyft", b: "On this computer, Rick guesses what each new screenshot is for. Nothing moves yet. In development: every Sunday night, once you trust Shyft (trust ladder, step 4).",
-    a: function () { return buddy("pip", 64, "idle"); } },
+    a: function () { return buddy("pip", 64, "idle", "open"); } },
   { t: "Meet Zippy, Rick and Bloop", b: "Zippy (blue) locks private ones and stops reading. Rick suggests what to do with each screenshot. Bloop (yellow) asks for your approval when Rick isn't sure.",
     a: function () { return trio(46, true); } },
   { t: "You decide, nothing is deleted", b: "At first, only what you approve moves. Shyft earns more one step at a time, and you can undo any move. Cleared files go to a To Be Deleted folder that you empty yourself.",
@@ -100,6 +100,7 @@ function startSorting() {
   document.getElementById("sort-title").textContent = "Looking at your screenshots";
   document.getElementById("sort-sub").textContent = "On this computer. Nothing moves yet.";
   document.getElementById("sort-later").textContent = "Tell me when it's ready";
+  working("sort-buddies", "pip");   // the prototype: Rick looks; Zippy and Bloop rest
   (function tick() {
     n++;
     document.getElementById("sort-fill").style.width = Math.round(n / total * 100) + "%";
@@ -110,6 +111,7 @@ function startSorting() {
     document.getElementById("sort-later").textContent = "Later";
     document.getElementById("sort-review").hidden = false;
     document.getElementById("sort-review").focus();
+    working("sort-buddies", "");
     react(document.querySelector("#sort-buddies .b2"), "hop");
   })();
 }
@@ -122,7 +124,7 @@ document.getElementById("p-sort").onclick = startSorting;
 function showState(key) {
   if (current !== "s-state") returnTo = current;   // record it BEFORE the Back button is built
   var s = STATES[key], back = key === "ollama" ? "<button class='quiet' data-go='" + returnTo + "'>Back</button>" : "";
-  document.getElementById("s-state").innerHTML = "<div class='body'>" + buddy(key === "empty" ? "pip" : "bloop", 60, "idle") +
+  document.getElementById("s-state").innerHTML = "<div class='body'>" + buddy(key === "empty" ? "pip" : "bloop", 60, "idle", "open") +
     "<h1>" + s.t + "</h1><p class='sub'>" + s.b + "</p><button class='main' id='st-main'" + (key === "cap" ? " data-review" : "") + ">" + s.main + "</button>" +
     "<p class='small' id='st-note' aria-live='polite'></p>" +
     (key === "ollama" ? "<button class='quiet protoonly' id='st-pretend'>Prototype: pretend Ollama is open</button>" : "") +

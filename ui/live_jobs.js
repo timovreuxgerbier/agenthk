@@ -75,6 +75,7 @@ function liveSort() {
     liveStopButton("sort-stop", true);
     liveFollow(function (j) {
       if (j.notice && j.notice.length && !notice.textContent) liveNotice(notice, j.notice);
+      working("sort-buddies", j.state === "running" ? { zippy: "zippy", rick: "pip" }[j.phase] || "" : "");   // eyes open: who works
       if (j.total) {
         fill.style.width = Math.round((j.zippy_done + j.done) / (2 * j.total) * 100) + "%";
         title.textContent = j.phase === "zippy" ? "Zippy is checking for private screenshots" : "Rick is suggesting what to do";

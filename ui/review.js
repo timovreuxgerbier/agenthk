@@ -35,7 +35,7 @@ function noBrokenImages(el) {      // if a screenshot file is missing, say so in
 }
 function preview(it) {
   var p = SAMPLE_PREVIEWS[it.id] || {};
-  if (it.state === "locked") return "<div class='preview locked' id='pv'>" + buddy("zippy", 64) +
+  if (it.state === "locked") return "<div class='preview locked' id='pv'>" + buddy("zippy", 64, "", "open") +
     "<p style='margin:0'>Hidden on purpose.</p><button class='quiet' id='showme'>Show me</button></div>";
   if (window.LIVE) return "<div class='preview' id='pv'></div>";   // stage 3: the real picture, in wire()
   if (p.img) return "<div class='preview'>" + shot(p, "Screenshot: " + (it.reason || it.file)) + "</div>";
@@ -55,7 +55,7 @@ function opt(action, label, act, colour, suggested) {
 }
 function details(it) {
   var gi = group(it), g = GROUPS[gi], colour = ["y", "r", "b"][gi];
-  var h = "<div class='row'>" + buddy(g[2], 40, "who") + "<span class='pill " + g[0] + "'>" + g[1] + "</span></div>";
+  var h = "<div class='row'>" + buddy(g[2], 40, "who", "open") + "<span class='pill " + g[0] + "'>" + g[1] + "</span></div>";
   var later = "<button class='quiet' data-act='skip'>Not now</button><span class='spacer'></span>";
   if (it.state === "locked") return { top: h + "<h1 style='font-size:28px'>" + esc(KIND_COPY[it.kind] || KIND_COPY.gate_error) + "</h1>" +
     "<p class='sub'>Taken " + niceDate(it.file_date) + ". What should happen to it?</p>",
@@ -74,7 +74,7 @@ function card() {
   if (pos >= queue.length) return done();
   var it = queue[pos], el = document.getElementById("s-review"), c = details(it);
   el.innerHTML = "<div class='rhead'><div class='row'><span class='sample'>" + esc(window.REVIEW_SOURCE || "Sample data") + "</span><span class='small'>" + (pos + 1) + " of " + queue.length + "</span></div>" +
-    (last ? "<div class='row small'>" + buddy("pip", 26, "saved") + "Saved <button class='quiet' id='undo' style='min-height:36px'>Undo</button></div>" : "") +
+    (last ? "<div class='row small'>" + buddy("pip", 26, "saved", "open") + "Saved <button class='quiet' id='undo' style='min-height:36px'>Undo</button></div>" : "") +
     "<button class='quiet' id='stop'>Stop here</button></div>" +
     "<div class='track' style='margin-bottom:24px'><div class='fill' style='width:" + Math.round(pos / queue.length * 100) + "%'></div></div>" +
     "<div class='rgrid'>" + preview(it) + "<div style='display:flex;flex-direction:column;gap:16px'>" + c.top + "</div></div>" +
