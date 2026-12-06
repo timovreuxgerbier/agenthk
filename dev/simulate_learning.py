@@ -13,6 +13,8 @@
 # (dev/sim_person.py), and Apply writes real receipts. Two passes over the same days: memory OFF, then
 # memory ON from empty. Then dev/sim_score.py counts, checks the bars (dev/sim_bars.py), and writes the
 # report. Labelled a simulation: a script is more consistent than a person; the curve is the best case.
+# S42: the report ends with the S42 rules (dev/sim_verdict.py): the verdict that counts, read name by name.
+# S41's own report is printed first, as S41 wrote it, for the record.
 
 import csv
 import io
@@ -30,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import run                                                      # noqa: E402
-from dev import cases, sim_bars, sim_person, sim_score         # noqa: E402
+from dev import cases, sim_bars, sim_person, sim_score, sim_verdict   # noqa: E402
 from harness import app_calls, door, home, memory, records, schema, sync_check, trace   # noqa: E402
 
 
@@ -130,6 +132,7 @@ def main(args):
         for patch in reversed(stand or []):
             patch.stop()
     report = sim_score.report(passes, made, rehearsal=standing_in)
+    report += "\n" + sim_verdict.report(passes, made, rehearsal=standing_in)   # S42: the verdict that counts
     (out / "report.txt").write_text(report, encoding="utf-8")
     sim_score.write_days(passes, made, out / "days.csv")
     print(report)
