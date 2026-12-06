@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <title>Shyft — prototype</title>
 <link rel="icon" href="shyft.ico">   <!-- Shyft's own icon on its window and taskbar, not Edge's globe (Sphinx, Dec 4) -->
 <link rel="stylesheet" href="styles.css">
@@ -26,7 +27,7 @@
       <p class="eyebrow" id="greeting"></p>
       <ul class="facts" aria-label="About Shyft"><li>Runs locally</li><li>Privacy-preserving</li><li>$0 to run</li></ul>
       <h1>Your screenshots, sorted</h1>
-      <p class="sub">Rick suggests. You decide. Nothing is deleted, and Shyft checks that every model call stays on this computer.</p>
+      <p class="sub">Rick and Zippy run on this computer. If Ollama's cloud is on, Shyft refuses to run. Shyft never deletes a file.</p>
       <button class="main" id="start">Get started</button>
       <button class="quiet" id="how">How it works</button>
     </div>
@@ -106,7 +107,7 @@
       <textarea id="work-text" placeholder="I screenshot recipes and then can never find them"></textarea>
       <div class="row"><button id="voice">Record a voice note</button><span class="small" id="voice-note"></span></div>
     </div>
-    <div class="foot"><button id="work-back">Back</button><span class="small">I'll look when you start me. Overnight runs are coming (trust ladder, step 4).</span><span class="spacer"></span><button class="main" id="finish">Finish setup</button></div>
+    <div class="foot"><button id="work-back">Back</button><span class="small">Rick looks only when you press Start. Overnight runs are in development (trust ladder, step 4).</span><span class="spacer"></span><button class="main" id="finish">Finish setup</button></div>
   </section>
 
   <!-- SORTING -->

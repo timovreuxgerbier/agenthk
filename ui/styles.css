@@ -1,6 +1,7 @@
 /* styles.css — calm Shyft look. One colour, one meaning. One main button per screen. */
 :root{--ground:#030605;--card:#06100B;--line:#14261C;--line2:#1E3A2B;--text:#D8FFE9;--muted:#8FB3A0;
---trace:#2FD38A;--btn:#D1262C;--y:#F7C531;--ybg:#3A2F10;--r:#FF4B55;--rbg:#2A0B0E;--b:#8FB5F2;--bbg:#18243D}
+--trace:#2FD38A;--btn:#D1262C;--y:#F7C531;--ybg:#3A2F10;--r:#FF4B55;--rbg:#2A0B0E;--b:#8FB5F2;--bbg:#18243D;
+color-scheme:dark}   /* tells the browser Shyft is already dark, so its auto-dark doesn't re-colour it */
 *{box-sizing:border-box}
 body{margin:0;background:#1a1d1c;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);padding:28px 16px;line-height:1.5}
 .page{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
