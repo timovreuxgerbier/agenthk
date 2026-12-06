@@ -172,6 +172,19 @@ class Sorting(Base):
             self.assertTrue(jobs.sort()[0])
         wait_until_idle()
 
+    def test_a_door_run_says_so_and_never_made_up(self):   # S43 (Sphinx, Dec 6): claims sheet rows 26-28
+        with mock.patch.object(jobs, "door_open", lambda: True):
+            started, job = jobs.sort(jobs.SHORT)
+        self.assertTrue(started); self.assertTrue(job["door"])
+        job = wait_until_idle()
+        self.assertTrue(job["door"])
+        self.assertNotIn("made-up", job["message"])
+
+    def test_a_made_up_run_is_not_a_door_run(self):
+        with mock.patch.object(jobs, "door_open", lambda: False):
+            started, job = jobs.sort(jobs.SHORT)
+        self.assertFalse(job["door"]); wait_until_idle()
+
     def test_refuses_the_real_set(self):
         jobs.loaded_set = lambda: "real"
         with mock.patch.object(jobs, "door_open", lambda: False):   # S40: a laptop with Nook's door open

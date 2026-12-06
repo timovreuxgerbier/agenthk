@@ -194,7 +194,8 @@ def sort(count=None):
     how_many = str(SHORT) if count == SHORT else "all"   # anything else is refused by the server before this
     command = [sys.executable, "-u", RUN, rick, how_many, "--zippy", zippy, "--review"]   # stage 0.4: it writes its own review
     started = _start("sort", lambda: _follow(command), total=0, zippy_done=0, done=0, phase="starting",
-                  notice=[], seconds=0, run_id=None, review=None, short=count == SHORT)
+                  notice=[], seconds=0, run_id=None, review=None, short=count == SHORT,
+                  door=door_open())   # S43: the screens say "your screenshots", not "made-up", on a door run
     if started[0]:
         with _lock:
             _last_review["run_id"] = None   # a new run replaces the review: the old one is never shown again

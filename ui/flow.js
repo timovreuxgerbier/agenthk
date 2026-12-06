@@ -56,7 +56,7 @@ document.getElementById("spec-next").onclick = function () { show("s-need"); if 
 
 // ---- How it works: the longer explanations live here ----
 var WALK = [
-  { t: "Screenshots go to one folder", b: "Take them like you always do. They land in Screenshots For Sorting, the only folder Rick looks at.",
+  { t: "Screenshots go to one folder", b: "Take them like you always do. Once you send them to Screenshots For Sorting, in My Monster Den, Rick looks there and nowhere else on your computer.",
     a: function () { return '<div class="folder">Screenshots<br>For Sorting</div>'; } },
   { t: "Rick looks when you start Shyft", b: "On this computer, Rick guesses what each new screenshot is for. Nothing moves yet. In development: every Sunday night, once you trust Shyft (trust ladder, step 4).",
     a: function () { return buddy("pip", 64, "idle", "open"); } },

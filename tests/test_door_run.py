@@ -9,7 +9,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import run
-from harness import app_calls, pipeline, records, review_write
+from harness import app_calls, home_words, pipeline, records, review_write
 from tests.door_world import DoorWorld
 from tests.review_world import decide
 
@@ -32,7 +32,7 @@ class TestWholeRun(DoorWorld):
         with redirect_stdout(said):
             run.propose("rick", 10, zippy_model="zippy", review=True)
         out = said.getvalue()
-        self.assertIn("Reading Nook's folder Screenshots For Sorting", out)
+        self.assertIn("Reading " + home_words.NAME + "'s folder Screenshots For Sorting", out)
         self.assertIn(review_write.SAVED + "3 screenshot(s)", out)
         self.assertFalse((self.code / "demo").exists())
         review = json.loads(records.review_to_read().read_text(encoding="utf-8"))

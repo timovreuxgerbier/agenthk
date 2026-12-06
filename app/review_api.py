@@ -14,7 +14,7 @@ import threading
 from app import jobs
 
 BUSY = "Shyft is busy. Wait for it to finish, or press Stop."
-NO_RUN = "There's no review to show yet. Let Rick and Zippy look at the made-up screenshots first."
+NO_RUN = "There's no review to show yet. Let Rick and Zippy look first."
 OLD = "This review is from an earlier run, so Shyft won't show it. Run Shyft again."
 NOT_READY = "This version of Shyft can't apply changes yet."
 WENT_WRONG = "Something went wrong, so Shyft stopped. If anything changed, Undo can put it back."
