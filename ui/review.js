@@ -80,7 +80,7 @@ function card() {
     "<div class='rgrid'>" + preview(it) + "<div style='display:flex;flex-direction:column;gap:16px'>" + c.top + "</div></div>" +
     "<div class='abar' id='bar'>" + c.bar + "</div>";
   wire(it);
-  react(el.querySelector(".saved"), "hop");                       // approved: Rick hops
+  // approved: the small Rick by "Saved" only blinks (styles.css), so the eye stays on the card (Ana, Dec 6)
   react(el.querySelector(".who"), GROUPS[group(it)][3]);           // arriving: locked nods, unsure tilts
   var m = el.querySelector(".abar .sugg") || el.querySelector(".abar .opt"); if (m) m.focus();
 }

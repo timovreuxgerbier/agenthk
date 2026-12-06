@@ -84,6 +84,7 @@ textarea{font:inherit;font-size:16px;background:var(--card);color:var(--text);bo
 .buddy{display:inline-block;transform-origin:50% 100%}
 .buddy .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
 .buddy.b2 .eye{animation-delay:1.7s}.buddy.b3 .eye{animation-delay:3.1s}
+.buddy.saved .eye{animation-delay:-4.6s}   /* the small Rick by "Saved": blinks as it appears, then every 5 s. No hop */
 .idle{animation:bob 3.6s ease-in-out infinite}.idle.b2{animation-delay:.6s}.idle.b3{animation-delay:1.2s}
 .hop{animation:hop .6s ease-out}
 .nod{animation:nod .7s ease-in-out}
