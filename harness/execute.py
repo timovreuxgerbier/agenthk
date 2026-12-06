@@ -9,6 +9,8 @@
 #   as they are or moved to "To Be Deleted".
 # - Nothing is overwritten and nothing is deleted. "To Be Deleted" is a folder.
 # - Every change is checked afterwards (result check) and goes in the receipt.
+# - S40 (D112): for Nook's door, To Be Deleted is in Nook, next to it (bin_folder). A kept file's
+#   fingerprint is in its step too, so it is not offered again; a rename keeps the name asked for.
 
 import os
 
@@ -73,7 +75,7 @@ def refused(step, problem):
     return step
 
 
-def do_one(folder, root, item, decision, steps):
+def do_one(folder, root, item, decision, steps, bin_folder=None):
     """Carry out one decision. Its receipt step goes into `steps` FIRST and is filled in as
     things happen, so a stop at any point still leaves a true record (D75)."""
     source = folder / item["file"]
@@ -92,14 +94,16 @@ def do_one(folder, root, item, decision, steps):
         if not source.exists() or ids.stable_id(source, root) != item["id"]:
             step["note"] = "the file is missing or changed since review"
             return step
-        if what == "keep":
-            step.update(outcome="kept", note=note)
-            return step
         before = ids.file_hash(source)
+        if what == "keep":
+            step.update(outcome="kept", note=note, hash=before)
+            return step
         if what == "move":
-            (folder / BIN).mkdir(exist_ok=True)
-            target = free_path(folder / BIN, source.stem, source.suffix)
+            bin_folder = bin_folder or folder / BIN
+            bin_folder.mkdir(exist_ok=True)
+            target = free_path(bin_folder, source.stem, source.suffix)
         else:
+            step["asked"] = stem                    # S40: the name asked for, before any "-2"
             target = free_path(folder, stem, source.suffix)
         step.update(to_name=target.name, to_path=str(target), hash=before, note=note,
                     outcome="moved" if what == "move" else "renamed")   # written down, then done
@@ -112,8 +116,9 @@ def do_one(folder, root, item, decision, steps):
     return step
 
 
-def apply(folder, root, review, decisions, models=None):
-    """Apply a decisions file to folder. Returns (receipt .txt path, steps)."""
+def apply(folder, root, review, decisions, models=None, bin_folder=None):
+    """Apply a decisions file to folder. Returns (receipt .txt path, steps).
+    bin_folder: where To Be Deleted is (S40: Nook's, for the door). None: inside folder, as before."""
     check_files(review, decisions)
     items = {item["id"]: item for item in review["items"]}
     unknown = [d.get("id") for d in decisions["decisions"] if d.get("id") not in items]
@@ -125,7 +130,7 @@ def apply(folder, root, review, decisions, models=None):
             if decision["id"] in seen:
                 continue
             seen.add(decision["id"])
-            do_one(folder, root, items[decision["id"]], decision, steps)
+            do_one(folder, root, items[decision["id"]], decision, steps, bin_folder)
     finally:   # D57: if an error stops the run, the receipt of what happened is still written, so undo works
         record = {"receipt": "1", "made": receipt.now(), "run_id": review["run_id"],
                   "folder": str(folder), "models": models or review.get("models"),

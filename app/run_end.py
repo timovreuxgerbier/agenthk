@@ -17,13 +17,26 @@ def result(run_id):
     return run_calls.run_result(run_id)
 
 
-def looked(short, done, planned):
-    """What Rick and Zippy looked at. "The 7" or "every" only when done equals planned (Sphinx, Dec 3)."""
+def looked(short, done, planned, door=False):
+    """What Rick and Zippy looked at. "The 7" or "every" only when done equals planned (Sphinx, Dec 3).
+    door: the run read the person's own screenshots in the home's door (S43, claims sheet rows 26-28)."""
+    if door:
+        return _looked_door(short, done, planned)
     where = " in this short run" if short else ""
     if planned and done == planned:
         return ("Rick and Zippy looked at the %d made-up screenshots%s." % (planned, where) if short
                 else "Rick and Zippy looked at every made-up screenshot.")
     return "Rick and Zippy looked at %d of the %d made-up screenshots%s." % (done, planned, where)
+
+
+def _looked_door(short, done, planned):
+    """The same sentence for the door: her own screenshots, the originals, never "made-up" or "copies"."""
+    from harness import home_words as words
+    where = words.DOOR + " in " + words.NAME
+    if planned and done == planned:
+        return ("Rick and Zippy looked at your %d newest screenshots in %s." % (planned, where) if short
+                else "Rick and Zippy looked at every screenshot in %s." % where)
+    return "Rick and Zippy looked at %d of your %d newest screenshots in %s." % (done, planned, where)
 
 
 def ending(job, last_words):
@@ -33,7 +46,7 @@ def ending(job, last_words):
     r = result(job.get("run_id"))
     review = bool(job.get("review")) and r["done"] > 0
     if r["state"] == "finished":
-        said = looked(job.get("short"), r["done"], r["planned"])
+        said = looked(job.get("short"), r["done"], r["planned"], job.get("door", False))
         if review:
             return {"state": "done", "review": True,
                     "message": said + " Nothing was moved yet: their suggestions are ready for you."}

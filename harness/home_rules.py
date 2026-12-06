@@ -15,8 +15,12 @@ def _only_note(place):
 
 def _ours(place):
     """Only Shyft's note and Shyft's records in it. S21: after Remove deleted Shyft's hidden
-    note (D42), a new Shyft must still recognise its own home, records and all."""
-    return all(item.name in (words.ABOUT_FILE, words.RECORDS_FOLDER) for item in place.iterdir())
+    note (D42), a new Shyft must still recognise its own home, records and all.
+    S40 (D112): the door and To Be Deleted may be there too, screenshots and all, but only
+    beside the note or the records: a folder with just those two names is someone else's."""
+    names = {item.name for item in place.iterdir()}
+    own = {words.ABOUT_FILE, words.RECORDS_FOLDER}
+    return names <= own | {words.DOOR, words.BIN} and (not names or bool(names & own))
 
 
 def _problem(holder, place, user, old=None):

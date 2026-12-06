@@ -28,7 +28,7 @@
 import sys
 import time
 
-from harness import schema, prefilter, context, trace, caps, gate, pipeline, batch, where_check, records, review_write
+from harness import schema, prefilter, context, trace, caps, gate, pipeline, batch, where_check, records, review_write, door, home_words
 from harness.one_line import one_line
 from harness import run_ending
 from harness.run_args import ONE_BY_ONE, REVIEW, read_args
@@ -40,7 +40,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 def batch_caps():
     """Caps for ONE evaluation run over the whole folder. Normal runs never use this:
     the proposal's limits (10 files, 15 calls, 5 minutes) stay the default."""
-    total = len(prefilter.pick_screenshots(10 ** 6))
+    total = len(prefilter.pick_screenshots(10 ** 6, batch=True))   # S40: never the door
     limits = caps.RunCaps(max_files=total, max_calls=2 * total + 10, max_seconds=6 * 3600)
     print("BATCH MODE: evaluation run over the whole folder (" + str(total) + " files).")
     print("Caps lifted for this run only: up to " + str(limits.max_calls) + " model calls, "
@@ -63,7 +63,8 @@ def _one_by_one(files, model, zippy_model, texts, copies, limits, run_id):
 
 def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=False, review=False):
     """One run. Returns the number run.py hands back (0 only for a run that finished)."""
-    if review and review_write.stop_before():   # asked before any model call
+    reading = door.reading(batch_mode)          # S40 (D112): Nook's door when it is open, else screenshots/
+    if review and review_write.stop_before(reading):   # asked before any model call
         return run_ending.NOT_STARTED
     zippy_model = zippy_model or model
     texts = {"pip": context.read_spec(), "zippy": gate.read_instructions()}
@@ -75,10 +76,10 @@ def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=Fal
         limits, max_files = batch_caps()
     else:
         limits = caps.RunCaps()
-    files = limits.limit_files(prefilter.pick_screenshots(max_files))
+    files = limits.limit_files(prefilter.pick_screenshots(max_files, batch_mode))
     if not files:
         print("No screenshots found. Put 1 to 3 .png or .jpg files in:")
-        print("  " + str(schema.SCREENSHOTS))
+        print("  " + str(reading))
         return run_ending.NOT_STARTED
 
     chunked = batch_mode and not one_by_one   # capped runs stay one by one (see batch.py)
@@ -93,8 +94,10 @@ def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=Fal
     else:
         print("Order: one by one (Zippy, then Pip, for each screenshot).")
     print("Zippy looks first; Pip only sees what Zippy clears.")
+    if reading != schema.SCREENSHOTS:
+        print("Reading " + home_words.NAME + "'s folder " + home_words.DOOR + ": the originals, no copies.")
     print("Nothing will be moved, renamed or deleted.\n")
-    where_check.report()   # S19: where the files sit (OneDrive? encrypted disk?). Never stops a run.
+    where_check.report(where_check.places(reading))   # S19: where the files sit (OneDrive? encrypted disk?). Never stops a run.
     run_start = time.time()
     copies = prefilter.find_copies(files)
     step = batch.run if chunked else _one_by_one
@@ -112,7 +115,7 @@ def propose(model, max_files, batch_mode=False, zippy_model=None, one_by_one=Fal
     if problem is None:
         print(limits.summary())
         if review:
-            review_write.after_run(run_id)
+            review_write.after_run(run_id, door=None if reading == schema.SCREENSHOTS else reading)
     return run_ending.close(ending)   # written last: a run that breaks before this line leaves no record
 
 

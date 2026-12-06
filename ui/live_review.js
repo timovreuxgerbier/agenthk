@@ -50,7 +50,8 @@ function liveDone(decisions) {
   var main = foot.querySelector("button.main");
   main.className = "quiet"; main.textContent = "Not now";
   var go = liveEl("button", "main", "Make these changes");
-  var note = liveEl("p", "small", "On the copies of the made-up screenshots. You can undo all of it afterwards.");
+  var note = liveEl("p", "small", SAMPLE_REVIEW.source === "nook" ? DOOR_COPY.apply   // S43: her originals
+    : "On the copies of the made-up screenshots. You can undo all of it afterwards.");
   foot.insertBefore(note, main); foot.insertBefore(go, main);
   go.onclick = function () { liveApply(decisions, go); };
   go.focus();

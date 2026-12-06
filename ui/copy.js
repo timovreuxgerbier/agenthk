@@ -52,3 +52,10 @@ var NOTE_COPY = {
 
 // The short run (Timo, Dec 1): Ana's words, Raaghavi's to reword. It always says it's short.
 var SHORT_COPY = { label: "Short run · 7 of 91 made-up screenshots" };
+
+// S43 (Sphinx, Dec 6): a run through the door reads her own screenshots, the originals (claims sheet rows 26-28).
+// The job and the review say which (job.door, review.source "nook"); these words never say "made-up" or "copies".
+var DOOR_COPY = {
+  label: "Short run · up to 7 of your newest screenshots in Screenshots For Sorting",
+  apply: "On your screenshots in My Monster Den, not copies. You can undo all of it afterwards."
+};
