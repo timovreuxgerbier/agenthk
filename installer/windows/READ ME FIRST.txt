@@ -1,9 +1,11 @@
-SHYFT FOR WINDOWS - READ ME FIRST (kit 5.1)
+SHYFT FOR WINDOWS - READ ME FIRST (kit 5.13)
 =========================================
 
 Shyft looks at screenshots on your computer and suggests what to keep, rename or clear
-out. You approve every change, and you can undo it. For now Shyft only works on 91
-made-up screenshots that come with it: it never looks at your own files.
+out. You approve every change, and you can undo it. Out of the box, Shyft works on 91
+made-up screenshots that come with it. If you choose (step 2b), it also looks at the
+screenshots you send to one folder, Screenshots For Sorting, in My Monster Den.
+Nothing else on your computer: your older screenshots and other files stay unread.
 
 YOU NEED
   - Windows 10 (version 22H2) or Windows 11, with Microsoft Edge (it comes with Windows)
@@ -16,7 +18,7 @@ YOU NEED
    Right-click Shyft-Tester-Windows.zip > Extract All > Extract.
    The files don't work from inside the zip (Windows may offer to run them anyway:
    the button then says "unzip first" and waits). The new folder is called
-   Shyft-Tester-Windows-kit5.1: if you have an older kit folder, use this one.
+   Shyft-Tester-Windows-kit5.13: if you have an older kit folder, use this one.
 
 1. Double-click "1 Install Shyft"
    It installs Python and Ollama (both free) only if you don't have them, then
@@ -25,7 +27,7 @@ YOU NEED
    (we're a student team, not a registered publisher).
    If Windows asks whether an app may make changes (for Python): click "Yes".
    If an older kit installed Shyft before, this replaces that Shyft folder (its
-   made-up screenshots and demo copies) with the new version. Your Nook stays.
+   made-up screenshots and demo copies) with the new version. My Monster Den stays.
    At the end, a Shyft icon is on your Desktop.
 
 2. Open Shyft with the Shyft icon on your Desktop
@@ -34,14 +36,37 @@ YOU NEED
    In Shyft's window: get it ready, let Rick and Zippy look at the made-up
    screenshots, review their suggestions, make the changes, and undo them if you like.
    Only copies of the made-up screenshots change.
+   (After step 2b, Shyft looks at your screenshots in Screenshots For Sorting instead:
+   see below.)
    To close Shyft, close its window. That closes Shyft completely: if it was in the
    middle of making changes, it finishes those first.
+
+2b. Optional: let Shyft look at your own new screenshots
+   Do this only if you want to. Without it, Shyft stays on the made-up screenshots.
+   a. Close Shyft's window.
+   b. Open PowerShell (press Start, type PowerShell, press Enter) and paste:
+        cd $HOME\Shyft; py -3 -m harness.home_cli door
+      (If it says "py" isn't recognized, use python instead of py -3.)
+      It makes one folder, Screenshots For Sorting, inside My Monster Den, and prints
+      the steps to send new screenshots there. Shyft changes no Windows setting itself.
+   c. Follow the printed steps (Snipping Tool: ... > Settings > Screenshots folder >
+      Change, and choose Screenshots For Sorting). Take 2 or 3 screenshots of something
+      harmless, and check they landed in that folder.
+   d. Open Shyft again. Its short run now looks at up to 7 of your newest screenshots
+      there. Shyft works on those originals, not copies: every rename and move is on a
+      receipt in My Monster Den, and you can undo it (if anything can't be put back,
+      Shyft tells you which). Nothing is ever deleted: what you clear goes to
+      To Be Deleted, next to that folder, for you to empty.
+   e. To stop: point Snipping Tool's Screenshots folder back where it was.
+   The measured test (For testers, below) never reads this folder.
 
 3. When you're done
    Double-click "2 Remove Shyft". It removes only what the kit brought: the models it
    downloaded, the Shyft folder it made, and the Shyft icon. It tells you which
    programs it installed (Python, Ollama) and how to remove them, but doesn't
    uninstall them by itself.
+   My Monster Den stays, with anything in Screenshots For Sorting and To Be Deleted:
+   those are your screenshots. If you did step 2b, point Snipping Tool back first.
 
 FOR TESTERS (the Shyft team's measured test)
    In the "For testers" folder, "Run the Shyft test" runs the measured test in a window

@@ -57,7 +57,7 @@ class TestQuestion(NoteWorld):
         with self.assertRaisesRegex(note_calls.Refused, "changed or moved"):
             note_calls.note_question(self.items[0]["id"])
         (self.code / "home.json").unlink()
-        with self.assertRaisesRegex(note_calls.Refused, "no Nook"):
+        with self.assertRaisesRegex(note_calls.Refused, "isn't on this computer yet"):
             note_calls.note_question(self.items[1]["id"])
 
 

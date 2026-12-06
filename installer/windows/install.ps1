@@ -26,7 +26,17 @@ Ok "Results folder ready: 'Shyft test results' on your Desktop"
 if ((Test-Path $ShyftHome) -and (@(Get-Record "shyft_folder").Count -eq 0)) {   # checked first, before any download
   Stop-Shyft "There is already a folder called Shyft in your user folder that this kit didn't make. To keep it safe, the kit stops here and changes nothing. Rename or move that folder, then run this again."
 }
-$codeDone = (Test-Path (Join-Path $ShyftHome ".shyft_kit_commit"))     # kit files checked first, before any download
+# Kit 5.12 (Sphinx, Dec 6, on the Legion): a half install never counts as done, and the Shyft folder is never
+# replaced while Shyft is open (its window keeps a file locked, so the old folder survived and the code nested inside).
+$CloseFirst = "Close Shyft's window first, then run Install again."
+function Test-CodeHere {   # this kit's code, unpacked whole: the marker matches AND run.py is at the top of the folder
+  $m = Join-Path $ShyftHome ".shyft_kit_commit"
+  (Test-Path $m) -and ((Get-Content $m -Raw).Trim() -eq $CodeCommit) -and (Test-Path (Join-Path $ShyftHome "run.py"))
+}
+function Test-ShyftOpen {  # Shyft's window or its app, found the way "Open Shyft" finds them
+  (@(Get-ShyftProcesses "msedge.exe" (Join-Path $ShyftHome "shyft_window")).Count + @(Get-ShyftProcesses "python.exe" "shyft_app.py").Count) -gt 0
+}
+$codeDone = Test-CodeHere                                              # kit files checked first, before any download
 if (-not $codeDone -and -not (Get-ChildItem -Path $PSScriptRoot -Filter $CodeZipPattern -ErrorAction SilentlyContinue)) {
   Stop-Shyft "The Shyft code (a file named agenthk-$($CodeCommit.Substring(0, 7))...zip) is missing from the 'files' folder. Download the whole kit again and extract all of it."
 }
@@ -49,7 +59,7 @@ if ($ram -lt 8) {
 
 Say "2/6  Checking free space"
 $ol = Find-Ollama
-if ($ol -and -not (Test-OllamaUp)) { Start-OllamaApp; Wait-Ollama | Out-Null }
+if ($ol -and -not (Test-OllamaUp)) { Start-OllamaHidden; Wait-Ollama | Out-Null }
 $need = $MarginGB; $toGet = @(); $named = @()
 foreach ($m in $Models.Keys) {
   if ($ol -and (Test-OllamaUp) -and (Test-Model $ol $m)) { continue }
@@ -84,7 +94,7 @@ if (-not $ol) {
   Update-Path; $ol = Find-Ollama
   if (-not $ol) { Stop-Shyft "Couldn't find Ollama after installing. Open Ollama once from the Start menu, then run this again." }
 } else { Ok "Ollama was already here: using it as it is" }
-if (-not (Test-OllamaUp)) { Start-OllamaApp }
+if (-not (Test-OllamaUp)) { Start-OllamaHidden }
 if (-not (Wait-Ollama)) { Stop-Shyft "Ollama didn't start. Open it from the Start menu (llama icon by the clock), then run this again." }
 Ok "Ollama is running"
 if (-not (Test-CloudReport)) { Stop-Shyft $TooOld }   # before the long downloads
@@ -113,14 +123,17 @@ foreach ($m in $Models.Keys) {                # D27: exactly the measured builds
 Ok "Both models are the exact builds Shyft was measured with"
 Set-PcLine "Models" (($Models.Keys | ForEach-Object { "$_ ($($ModelIds[$_]))" }) -join ", ")
 Save-OllamaInfo $ol
+Stop-OurOllama                                  # if the kit started Ollama, it stops it: Shyft starts its own
 
 Say "6/6  Shyft code and test screenshots"
 $mark = Join-Path $ShyftHome ".shyft_kit_commit"
-if ((Test-Path $mark) -and ((Get-Content $mark -Raw).Trim() -eq $CodeCommit)) { Ok "Shyft code is already here" }
+if (Test-CodeHere) { Ok "Shyft code is already here" }
 else {
   if (Test-Path $ShyftHome) {   # only ever a kit's own folder (step 1 stops at any other): an earlier kit's, or an unfinished one
-    Write-Host "    Replacing the Shyft folder an earlier kit made (its made-up screenshots and demo copies). Your Nook stays as it is."
-    Remove-Item -Recurse -Force $ShyftHome
+    if (Test-ShyftOpen) { Stop-Shyft $CloseFirst }
+    Write-Host "    Replacing the Shyft folder an earlier kit made (its made-up screenshots and demo copies). My Monster Den stays as it is."
+    try { Remove-Item -Recurse -Force $ShyftHome -ErrorAction Stop }
+    catch { Stop-Shyft $CloseFirst }   # something still holds a file in it: never unpack into a half-removed folder
   }
   $zip = Get-ChildItem -Path $PSScriptRoot -Filter $CodeZipPattern -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $zip) { Stop-Shyft "The Shyft code (a file named agenthk-$($CodeCommit.Substring(0, 7))...zip) is missing from the 'files' folder. Download the whole kit again and extract all of it." }

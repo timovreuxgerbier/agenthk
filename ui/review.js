@@ -10,7 +10,7 @@ function esc(t) {   // safe inside text AND inside quoted attributes (file names
 function niceDate(d) { var m = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], p = String(d).split("-"); return p.length === 3 ? (+p[2]) + " " + m[+p[1] - 1] : esc(d); }
 function localTime() { var t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); return t.toISOString().slice(0, 19); }
 // group: 0 needs your OK (Bloop), 1 Rick's suggestion, 2 locked (Zippy)
-var GROUPS = [["py", "Bloop · Needs your OK", "bloop", "tilt"], ["pr", "Rick · Suggestion", "pip", "hop"], ["pb", "Zippy · Locked", "zippy", "nod"]];   // name, then meaning, for every buddy
+var GROUPS = [["py", "Bloop · Needs your approval", "bloop", "tilt"], ["pr", "Rick · Suggestion", "pip", "hop"], ["pb", "Zippy · Locked", "zippy", "nod"]];   // name, then meaning, for every buddy
 function group(it) { return it.state === "locked" ? 2 : (it.needs_ok || it.state === "copy") ? 0 : 1; }
 var queue = [], pos = 0, decisions = [], started = 0, last = null;
 
@@ -35,7 +35,7 @@ function noBrokenImages(el) {      // if a screenshot file is missing, say so in
 }
 function preview(it) {
   var p = SAMPLE_PREVIEWS[it.id] || {};
-  if (it.state === "locked") return "<div class='preview locked' id='pv'>" + buddy("zippy", 64) +
+  if (it.state === "locked") return "<div class='preview locked' id='pv'>" + buddy("zippy", 64, "", "closed") +
     "<p style='margin:0'>Hidden on purpose.</p><button class='quiet' id='showme'>Show me</button></div>";
   if (window.LIVE) return "<div class='preview' id='pv'></div>";   // stage 3: the real picture, in wire()
   if (p.img) return "<div class='preview'>" + shot(p, "Screenshot: " + (it.reason || it.file)) + "</div>";
@@ -50,12 +50,13 @@ var ICONS = {
   to_be_deleted: "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><path d='M3 7h6l2 2h10v10H3z'/><path d='M10 14h6M13 11l3 3-3 3'/></svg>"
 };
 function opt(action, label, act, colour, suggested) {
-  return "<button class='opt" + (suggested ? " sugg c-" + colour : "") + "' data-act='" + act + "'>" + ICONS[action] +
+  return "<button class='opt" + (suggested ? " sugg c-" + colour : "") + "' data-slot='" + action + "' data-act='" + act + "'>" + ICONS[action] +
     "<span>" + label + "</span>" + (suggested ? "<span class='tag'>Suggested</span>" : "") + "</button>";
 }
 function details(it) {
   var gi = group(it), g = GROUPS[gi], colour = ["y", "r", "b"][gi];
-  var h = "<div class='row'>" + buddy(g[2], 40, "who") + "<span class='pill " + g[0] + "'>" + g[1] + "</span></div>";
+  var h = "<div class='row'>" + buddy(g[2], 40, "who", it.state === "locked" ? "closed" : "open") +   // Zippy: eyes closed until "Show me"
+    "<span class='pill " + g[0] + "'>" + g[1] + "</span></div>";
   var later = "<button class='quiet' data-act='skip'>Not now</button><span class='spacer'></span>";
   if (it.state === "locked") return { top: h + "<h1 style='font-size:28px'>" + esc(KIND_COPY[it.kind] || KIND_COPY.gate_error) + "</h1>" +
     "<p class='sub'>Taken " + niceDate(it.file_date) + ". What should happen to it?</p>",
@@ -74,13 +75,12 @@ function card() {
   if (pos >= queue.length) return done();
   var it = queue[pos], el = document.getElementById("s-review"), c = details(it);
   el.innerHTML = "<div class='rhead'><div class='row'><span class='sample'>" + esc(window.REVIEW_SOURCE || "Sample data") + "</span><span class='small'>" + (pos + 1) + " of " + queue.length + "</span></div>" +
-    (last ? "<div class='row small'>" + buddy("pip", 26, "saved") + "Saved <button class='quiet' id='undo' style='min-height:36px'>Undo</button></div>" : "") +
+    (last ? "<div class='row small'>Saved <button class='quiet' id='undo' style='min-height:36px'>Undo</button></div>" : "") +   // no small Rick (Ana, Dec 6)
     "<button class='quiet' id='stop'>Stop here</button></div>" +
     "<div class='track' style='margin-bottom:24px'><div class='fill' style='width:" + Math.round(pos / queue.length * 100) + "%'></div></div>" +
     "<div class='rgrid'>" + preview(it) + "<div style='display:flex;flex-direction:column;gap:16px'>" + c.top + "</div></div>" +
     "<div class='abar' id='bar'>" + c.bar + "</div>";
   wire(it);
-  react(el.querySelector(".saved"), "hop");                       // approved: Rick hops
   react(el.querySelector(".who"), GROUPS[group(it)][3]);           // arriving: locked nods, unsure tilts
   var m = el.querySelector(".abar .sugg") || el.querySelector(".abar .opt"); if (m) m.focus();
 }
@@ -91,6 +91,7 @@ function wire(it) {
   noBrokenImages(el);
   if (window.LIVE && it.state !== "locked") livePicture(it.id, false, document.getElementById("pv"));
   var sm = document.getElementById("showme"); if (sm) sm.onclick = function () {   // shown only because the person asked
+    eyesTo(el.querySelector("svg.who"), "open");                    // Zippy opens his eyes only now (Ana, Dec 6)
     if (window.LIVE) return livePicture(it.id, true, document.getElementById("pv"));
     var p = SAMPLE_PREVIEWS[it.id] || {};
     document.getElementById("pv").innerHTML = p.img ? shot(p, "Locked screenshot you asked to see") :

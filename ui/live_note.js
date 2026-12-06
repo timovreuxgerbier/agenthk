@@ -18,7 +18,9 @@ function noteAsk(path, body, cb) {   // GET, or POST with body: cb(answer, ok) w
 
 // ---- Setup: the Nook ----
 function liveNookRow(list) {
+  var denMain = false;   // Ana, Dec 6: while the offer is open and all else is ready, Make is the ONE filled button
   if (nookNow === null) {
+    document.getElementById("need-main").classList.add("main");
     nookNow = { state: "checking" };
     return noteAsk("/api/nook", null, function (s, ok) { nookNow = ok ? s : { state: "cannot", words: s.error }; renderNeeds(); });
   }
@@ -36,7 +38,8 @@ function liveNookRow(list) {
     left.appendChild(liveEl("span", "small", nookNow.words)); left.appendChild(document.createElement("br"));
     if (nookWhy) { left.appendChild(liveEl("span", "small", nookWhy)); left.appendChild(document.createElement("br")); }
     left.appendChild(liveEl("span", "", nookNow.question)); left.appendChild(document.createElement("br"));
-    var yes = liveEl("button", "", nookNow.yes), no = liveEl("button", "", nookNow.no);   // the same style: no default
+    denMain = allReady();   // Continue waits, outlined, until Make or Not now (one main button per screen)
+    var yes = liveEl("button", denMain ? "main" : "", nookNow.yes), no = liveEl("button", "", nookNow.no);
     yes.onclick = function () {
       yes.disabled = no.disabled = true; nookWhy = "";
       noteAsk("/api/nook", "{}", function (r, ok) {   // the team's own words for what happened, in the row
@@ -53,6 +56,7 @@ function liveNookRow(list) {
     if (nookWhy && nookWhy !== nookNow.words) { left.appendChild(document.createElement("br")); left.appendChild(liveEl("span", "small", nookWhy)); }
     right = liveEl("span", "miss", "Can't make it here");
   }
+  document.getElementById("need-main").classList.toggle("main", !denMain);
   right.style.whiteSpace = "nowrap"; right.style.marginLeft = "16px";
   li.appendChild(left); li.appendChild(right); list.appendChild(li);
 }
@@ -87,7 +91,7 @@ function noteBack(col, it) {
   col.appendChild(b); return b;
 }
 function noteHead(col, title) {
-  var h = liveEl("div", ""); h.innerHTML = buddy("bloop", 40); h.appendChild(liveEl("h1", "", title));
+  var h = liveEl("div", ""); h.innerHTML = buddy("bloop", 40, "", "open"); h.appendChild(liveEl("h1", "", title));
   h.style.cssText = "display:flex;align-items:center;gap:12px"; col.appendChild(h);
 }
 

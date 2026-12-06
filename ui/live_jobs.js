@@ -65,16 +65,19 @@ function liveSort() {
   again.hidden = true; again.onclick = liveSort; again.className = "main";   // Sphinx, Dec 1: after a stop, a way forward right here
   review.hidden = true; fill.style.width = "0%"; count.textContent = ""; notice.textContent = "";
   title.textContent = "Getting ready to look";
-  sub.textContent = (liveCount ? SHORT_COPY.label + ". " : "On this computer, made-up test screenshots only. ") + "Nothing is moved, renamed or deleted.";
+  sub.textContent = "Nothing is moved, renamed or deleted.";   // S43: which screenshots, once the job says (job.door)
   document.getElementById("sort-later").textContent = "Back to start";
   liveSend("/api/run", liveCount ? JSON.stringify({ count: liveCount }) : "{}", function (job, why) {
     if (!job) {   // e.g. the cloud is on: fix it, then try again here
       title.textContent = "Shyft can't start yet"; sub.textContent = why;
       again.textContent = "Try again"; again.hidden = false; again.focus(); return;
     }
+    sub.textContent = (job.door ? DOOR_COPY.label + ". "
+      : liveCount ? SHORT_COPY.label + ". " : "On this computer, made-up test screenshots only. ") + "Nothing is moved, renamed or deleted.";
     liveStopButton("sort-stop", true);
     liveFollow(function (j) {
       if (j.notice && j.notice.length && !notice.textContent) liveNotice(notice, j.notice);
+      working("sort-buddies", j.state === "running" ? { zippy: "zippy", rick: "pip" }[j.phase] || "" : "");   // eyes open: who works
       if (j.total) {
         fill.style.width = Math.round((j.zippy_done + j.done) / (2 * j.total) * 100) + "%";
         title.textContent = j.phase === "zippy" ? "Zippy is checking for private screenshots" : "Rick is suggesting what to do";

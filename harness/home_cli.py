@@ -5,11 +5,13 @@
 #   python3 -m harness.home_cli make "D:\Folder"    make it inside a folder you choose
 #   add --yes-onedrive   to make it inside OneDrive anyway (Shyft says what that means)
 #   add --yes-unchecked  to make it where Shyft couldn't check
+#   python3 -m harness.home_cli door                S40 (D112): open the door, "Screenshots For Sorting",
+#                                                   inside it, and print how to route Windows' screenshots there
 
 import sys
 from pathlib import Path
 
-from harness import home, home_words as words, sync_check
+from harness import door, home, home_words as words, sync_check
 
 
 def show(user=None, note=None, check=sync_check.check):
@@ -40,8 +42,12 @@ def main(args):
     if not args:
         print("\n".join(show()))
         return 0
+    if args[0] == "door":
+        ok, lines = door.make()
+        print("\n".join(lines))
+        return 0 if ok else 1
     if args[0] != "make":
-        print("Use: python3 -m harness.home_cli  |  make [folder] [--yes-onedrive] [--yes-unchecked]")
+        print("Use: python3 -m harness.home_cli  |  make [folder] [--yes-onedrive] [--yes-unchecked]  |  door")
         return 2
     rest = [a for a in args[1:] if not a.startswith("--")]
     ok, lines = home.make(rest[0] if rest else None, "--yes-onedrive" in args, "--yes-unchecked" in args)

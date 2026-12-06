@@ -11,9 +11,12 @@
 
 from pathlib import Path
 
-NAME = "Nook"          # Raaghavi's name (Nov 27); was "The Waystation". Renaming it is this one line.
+NAME = "My Monster Den"   # Dec 6: the team's name after the class called "Nook" confusing (was "Nook", Raaghavi, Nov 27;
+                         # first "The Waystation"). No word is put before it, so any name reads right: one line.
 RECORDS_FOLDER = "Shyft's records"   # S21: inside the home, Shyft's own records (harness/records.py)
 ABOUT_FILE = "About this folder.txt"
+DOOR = "Screenshots For Sorting"     # S40, D112: the proposal's name; harness/door.py
+BIN = "To Be Deleted"                # S40: inside the home, next to the door (execute.BIN)
 SENTENCE = (NAME + " is your folder. Shyft sorts your screenshots here, and everything in it "
             "stays yours and stays put if you remove Shyft.")
 ABOUT_TEXT = (SENTENCE + "\n\n"
@@ -68,7 +71,7 @@ def records_line(state):
         return "Shyft's records (what it proposed, receipts for undo): kept in " + NAME + "."
     why = {"none": NAME + " isn't made yet",
            "missing": NAME + " isn't where Shyft made it",
-           "unreadable": "Shyft can't read its note of where " + NAME + " is"}.get(state, "no " + NAME)
+           "unreadable": "Shyft can't read its note of where " + NAME + " is"}.get(state, NAME + " isn't available")
     return ("Shyft's records (what it proposed, receipts for undo): " + why + ", so this run's "
             "records go to " + RECORDS_OLD_PLACE + ".")
 
@@ -116,5 +119,5 @@ WHOLE_FOLDER = "Pick a folder to hold " + NAME + ", not the top of a drive."
 NOT_OURS = ("There is already a folder called " + NAME + " there that Shyft didn't make, with "
             "things in it. Shyft leaves it alone. Rename or move it, or pick another place.")
 NOT_A_FOLDER = "There is a file called " + NAME + " there. Shyft leaves it alone."
-HAS_FILES = ("The current " + NAME + " already has things in it. Moving a home with files in it "
+HAS_FILES = (NAME + " already has things in it. Moving a home with files in it "
              "is a later step, so it stays where it is for now.")

@@ -43,7 +43,7 @@ class Words(unittest.TestCase):   # Dec 4 words (Sphinx): one calm line, or each
 
     def test_the_nook_is_checked_and_named_when_inside(self):
         text = "\n".join(where_check.lines([(SHOTS, (s.NO_SIGN, None))], (d.ENCRYPTED, None), ("made", (s.INSIDE, None))))
-        self.assertIn("Nook is inside your OneDrive folder", text)
+        self.assertIn("My Monster Den is inside your OneDrive folder", text)
 
     def test_encrypted_only_when_windows_says(self):
         for disk in ((d.NOT_ENCRYPTED, None), (d.UNKNOWN, "r")):

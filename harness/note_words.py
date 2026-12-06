@@ -8,7 +8,7 @@
 #   "have a quick read before you share it" kept, though it asks the person to check (D52).
 # PLACEHOLDER marks words nobody has written yet.
 
-from harness import words_check
+from harness import home_words, words_check
 
 QUESTION = "Does this show a password, card, bank, ID or sign-in screen?"   # D74, Sphinx's wording
 YES = "Yes, leave it"                                                       # PLACEHOLDER
@@ -33,7 +33,7 @@ NOTHING_HIDDEN = "I didn't hide anything here. I can miss things, so have a quic
 COPY_LINE = "The picture is the original. This note is a copy of its words."   # PLACEHOLDER (D52)
 PICTURE = "Picture: "
 
-WHERE = "In your Nook, in the Notes folder."                                # PLACEHOLDER
+WHERE = "In " + home_words.NAME + ", in the Notes folder."                                # PLACEHOLDER
 
 # Why there is no note (note_result's "why").
 SAID_YES = "You said this shows a password, card, bank, ID or sign-in screen, so Bloop left it alone."
@@ -41,7 +41,7 @@ COULD_NOT_READ = "Bloop couldn't read this one. Nothing was saved, and the pictu
 WHY = {"said_yes": SAID_YES, "could_not_read": COULD_NOT_READ}
 
 # Refusals (note_calls.Refused): nothing happened.
-NO_HOME = "Notes live in your Nook, and this computer has no Nook yet, so Bloop can't make one."
+NO_HOME = "Notes live in " + home_words.NAME + ", and it isn't on this computer yet, so Bloop can't make one."
 UNKNOWN = "That screenshot isn't in the newest review."
 LOCKED = "Zippy locked this one, so Bloop never reads it."
 CHANGED = "This screenshot changed or moved since the review, so Bloop left it alone. Run Shyft again."

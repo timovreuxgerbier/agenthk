@@ -1,6 +1,7 @@
 /* styles.css — calm Shyft look. One colour, one meaning. One main button per screen. */
 :root{--ground:#030605;--card:#06100B;--line:#14261C;--line2:#1E3A2B;--text:#D8FFE9;--muted:#8FB3A0;
---trace:#2FD38A;--btn:#D1262C;--y:#F7C531;--ybg:#3A2F10;--r:#FF4B55;--rbg:#2A0B0E;--b:#8FB5F2;--bbg:#18243D}
+--trace:#2FD38A;--btn:#D1262C;--y:#F7C531;--ybg:#3A2F10;--r:#FF4B55;--rbg:#2A0B0E;--b:#8FB5F2;--bbg:#18243D;
+color-scheme:dark}   /* tells the browser Shyft is already dark, so its auto-dark doesn't re-colour it */
 *{box-sizing:border-box}
 body{margin:0;background:#1a1d1c;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);padding:28px 16px;line-height:1.5}
 .page{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -56,8 +57,12 @@ textarea{font:inherit;font-size:16px;background:var(--card);color:var(--text);bo
 .folder{font-size:12px;border:1px solid #2a4a38;border-radius:10px;padding:8px 10px;text-align:center}
 /* review */
 #s-review{padding-bottom:0}
-.abar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:18px 0 24px;margin-top:24px;border-top:1px solid var(--line);background:var(--ground)}
-.abar .spacer{flex:1}
+.abar{position:sticky;bottom:0;display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:18px 0 24px;margin-top:24px;border-top:1px solid var(--line);background:var(--ground)}
+/* One row, and each choice always in the same place on every card (Ana, Dec 6): Not now, Keep, Turn into text, Move.
+   A card without one of them leaves its place empty, so nothing shifts. */
+.abar .spacer{display:none}.abar [data-act=skip]{grid-column:1}
+.abar .opt{justify-content:center;text-align:left;white-space:normal;min-width:0}
+.abar [data-slot=keep_image]{grid-column:2}.abar [data-slot=keep_text]{grid-column:3}.abar [data-slot=to_be_deleted]{grid-column:4}
 .opt{display:inline-flex;align-items:center;gap:8px;min-height:58px;padding:0 18px;font-weight:600}
 .opt .tag{font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:2px}
 .opt.sugg{border-width:2px}

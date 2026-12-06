@@ -2,8 +2,8 @@
 # Must work in Windows PowerShell 5.1 (what Windows ships). Keep this file plain ASCII:
 # 5.1 misreads other characters in files without a BOM.
 
-$KitVersion = "kit 5.1"
-$CodeCommit = "0ccf575e7cad6d5d73a94b83a7b925a2bbad6498"   # the ONE version of Shyft this kit installs (main after #28-#33: Bloop's note, the short run, the run's ending, one-line text)
+$KitVersion = "kit 5.13"
+$CodeCommit = "c3b7d8dcf024d3297cab57d6f929a52182f37770"   # the ONE version of Shyft this kit installs (kit 5.12 + #43: the door into the kit, screens say whose screenshots)
 $CodeZipPattern = "agenthk-$($CodeCommit.Substring(0, 7))*.zip"   # GitHub "Download ZIP" of that commit, kept in files/
 # Decision D27 (Nov 25): exactly these two model builds on every platform, checked by id after install.
 # (The short names download different builds on a Mac.)
@@ -13,7 +13,7 @@ $Models     = [ordered]@{ $Zippy = 6.6; $Rick = 4.6 }      # GB. Zippy's, then R
 $ModelIds   = @{ $Zippy = "dc35e8d9c606"; $Rick = "b37049369adf" }   # the ID column of "ollama list"
 $OllamaGB   = 4                                         # Ollama's docs: at least 4 GB for its own install
 $MarginGB   = 2
-$Tests      = "tests.test_app_calls tests.test_app_refused tests.test_attack_score tests.test_batch tests.test_caps tests.test_check_misses tests.test_cloud_lock tests.test_cost tests.test_disk_check tests.test_execute tests.test_gate tests.test_golden tests.test_home tests.test_layouts_score tests.test_line_cap tests.test_naming tests.test_nook_calls tests.test_note tests.test_one_line tests.test_outside_text tests.test_printed_lines tests.test_read_score tests.test_records tests.test_requirements tests.test_review_write tests.test_run_counts tests.test_run_ending tests.test_run_ends tests.test_run_result tests.test_run_stops tests.test_server tests.test_sync_check tests.test_two_models tests.test_undo tests.test_where_check tests.test_words_check tests.test_words_password tests.test_words_real tests.test_words_score tests.test_zoom app.test_shyft_app app.test_jobs app.test_review_api app.test_note_api" -split " "   # 450 tests (code 0ccf575)
+$Tests      = "tests.test_app_calls tests.test_app_refused tests.test_attack_score tests.test_batch tests.test_caps tests.test_check_misses tests.test_cloud_lock tests.test_cost tests.test_disk_check tests.test_execute tests.test_gate tests.test_golden tests.test_home tests.test_layouts_score tests.test_line_cap tests.test_naming tests.test_nook_calls tests.test_note tests.test_one_line tests.test_outside_text tests.test_printed_lines tests.test_read_score tests.test_receipt_words tests.test_records tests.test_requirements tests.test_review_write tests.test_run_counts tests.test_run_ending tests.test_run_ends tests.test_run_result tests.test_run_stops tests.test_server tests.test_sync_check tests.test_two_models tests.test_undo tests.test_where_check tests.test_words_check tests.test_words_password tests.test_words_real tests.test_words_score tests.test_zoom app.test_shyft_app app.test_jobs app.test_review_api app.test_note_api app.test_run_end tests.test_door tests.test_door_run tests.test_record_count" -split " "   # 504 tests (code c3b7d8d)
 
 $ShyftHome  = Join-Path $HOME "Shyft"
 $KitDir     = Join-Path $env:LOCALAPPDATA "ShyftTesterKit"       # outside the Shyft folder, survives a failed install
@@ -69,10 +69,11 @@ function Test-OllamaUp {
   try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://127.0.0.1:11434/api/tags" | Out-Null; return $true } catch { return $false }
 }
 function Wait-Ollama { for ($i = 0; $i -lt 60; $i++) { if (Test-OllamaUp) { return $true }; Start-Sleep 2 }; return $false }
-function Start-OllamaApp {
-  $app = Join-Path $OllamaDir "ollama app.exe"
-  if (Test-Path $app) { Start-Process $app } else { $o = Find-Ollama; if ($o) { Start-Process $o -ArgumentList "serve" -WindowStyle Hidden } }
-}
+# Starts Ollama with NO window (newer Ollama apps open their own window: Ana, Dec 6). Only the script that
+# started it stops it again (Stop-OurOllama, also on a stop), so the PC is left as found.
+$OurOllama = $null
+function Start-OllamaHidden { $o = Find-Ollama; if ($o) { $script:OurOllama = Start-Process -FilePath $o -ArgumentList "serve" -WindowStyle Hidden -PassThru } }
+function Stop-OurOllama { if ($script:OurOllama) { Stop-Process -Id $script:OurOllama.Id -Force -ErrorAction SilentlyContinue; $script:OurOllama = $null } }
 # Shyft's cloud lock asks Ollama (/api/status) whether its cloud is off, before every run. Ollama older than
 # 0.40.17 can't answer, so every run would stop. The kit never updates Ollama: it checks and says so instead.
 function Test-CloudReport {

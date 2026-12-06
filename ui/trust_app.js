@@ -50,12 +50,12 @@ function ladderArt(k) {   // six small bars rising; the one being explained is f
 }
 function trustDeck(from) {
   var items = TRUST_STEPS.map(function (s, i) {
-    return { t: "Step " + (i + 1) + " · " + s.t + (s.real ? "" : " (coming)"),
-      b: (s.real ? "Real today. " : TRUST_COMING + " ") + s.walk + (s.up ? " To reach the next step: " + s.up.charAt(0).toLowerCase() + s.up.slice(1) + "." : ""),
+    return { t: "Step " + (i + 1) + " · " + s.t + (s.real ? "" : " (in development)"),
+      b: (s.real ? "Available now. " : TRUST_COMING + " ") + s.walk + (s.up ? " To reach the next step: " + s.up.charAt(0).toLowerCase() + s.up.slice(1) + "." : ""),
       a: function () { return ladderArt(i); } };
   });
   items.push({ t: "The safety net", b: TRUST_ALWAYS + " " + TRUST_BACK + " Climbing the ladder by itself is coming too.",
-    a: function () { return buddy("zippy", 60, "idle"); } });
+    a: function () { return buddy("zippy", 60, "idle", "closed"); } });
   openDeck({ name: "Trust ladder", items: items, from: from });
 }
 document.getElementById("tr-walk").onclick = function () { trustDeck("tr-walk"); };

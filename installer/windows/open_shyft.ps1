@@ -53,7 +53,7 @@ if (-not $first) {   # another double-click is already opening Shyft, or Shyft i
   $window = @(Get-ShyftProcesses "msedge.exe" $WindowDir | Where-Object { -not $_.CommandLine.Contains("--type=") })
   if ($window.Count -gt 0) {
     if (Show-Window $window[0]) { Log "Second double-click: Shyft's window brought to the front"; exit 0 }
-    Show-Message "Shyft is already open. Look for its window (the yellow, red and blue buddies)."; exit 0
+    Show-Message "Shyft is already open. Look for its window (the blue, red and yellow buddies)."; exit 0
   }
   # No window: the other one is opening Shyft, or has just closed it. Wait a moment to tell which.
   try { $first = $one.WaitOne(3000) } catch [System.Threading.AbandonedMutexException] { $first = $true }
@@ -64,7 +64,7 @@ Log "---- ${KitVersion}: opening"
 $app = Join-Path $ShyftHome "app\shyft_app.py"
 if (-not (Test-Path $app)) { Show-Message "Shyft isn't installed yet. Open the kit folder and double-click 'Install Shyft' first."; exit 1 }
 if (@(Get-ShyftProcesses "python.exe" "shyft_app.py").Count -gt 0) {
-  Show-Message "Shyft is already open. Look for its window (the yellow, red and blue buddies)."; exit 0
+  Show-Message "Shyft is already open. Look for its window (the blue, red and yellow buddies)."; exit 0
 }
 $edge = Find-Edge
 if (-not $edge) {

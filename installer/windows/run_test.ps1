@@ -80,6 +80,7 @@ function Show-Estimate($seconds, $logName, $runs, $what) {   # $runs: 2 (Run A a
 }
 
 $serve = $null; $job = $null
+$wasUp = Test-OllamaUp                               # was Ollama running before the test? Then it runs again after (the PC is left as found)
 try {
   Say "Restarting Ollama with a longer memory window"
   Get-Process -Name "ollama app", "ollama" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -138,7 +139,10 @@ try {
   if ($serve) { Stop-Process -Id $serve.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 1 }
   Save-ServeLog $serveLog
   Set-Awake $false
-  Start-OllamaApp                                  # put Ollama back to normal
+  if ($wasUp) {                                   # it was running before: start it again, hidden, with the person's own settings
+    Remove-Item Env:OLLAMA_CONTEXT_LENGTH, Env:OLLAMA_NO_CLOUD -ErrorAction SilentlyContinue
+    Start-OllamaHidden
+  }                                               # it wasn't: it stays off, as it was
 }
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green

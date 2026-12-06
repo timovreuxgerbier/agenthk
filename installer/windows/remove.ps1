@@ -22,7 +22,7 @@ Say "Models"
 $ol = Find-Ollama; $mine = @(Get-Record "model")
 if (-not $ol) { Ok "Ollama isn't installed, so there are no models to remove" }
 else {
-  if (-not (Test-OllamaUp)) { Start-OllamaApp; Wait-Ollama | Out-Null }
+  if (-not (Test-OllamaUp)) { Start-OllamaHidden; Wait-Ollama | Out-Null }
   foreach ($m in $Models.Keys) {
     $here = Test-Model $ol $m
     if ($mine -contains $m) {
@@ -36,6 +36,7 @@ else {
       }
     } elseif ($here) { Ok "Left ${m}: it was already on this PC before the kit" }
   }
+  Stop-OurOllama                                # if Remove started Ollama, it stops it again
 }
 
 Say "Shyft folder"
