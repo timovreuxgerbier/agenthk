@@ -49,6 +49,7 @@ function trio(size, named, eyes) {
 // Changes the faces in place, so nobody jumps or restarts their bob.
 function working(id, who) {
   var el = document.getElementById(id); if (!el) return;
+  if (el.getAttribute("data-working") === (who || "")) return;   // same buddy still working: keep the blink running
   el.setAttribute("data-working", who || "");
   [].forEach.call(el.querySelectorAll("svg.buddy[data-who]"), function (svg) { eyesTo(svg, svg.getAttribute("data-who") === who ? "open" : "closed"); });
 }
