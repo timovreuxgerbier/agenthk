@@ -74,7 +74,7 @@ class NoHome(Base):
         self.assertFalse(place.exists())              # Shyft did not make it again
 
     def test_says_where_without_a_home(self):
-        self.assertEqual(records.where_words("Shyft's code folder"), "Shyft's code folder (no Nook to use)")
+        self.assertEqual(records.where_words("Shyft's code folder"), "Shyft's code folder (My Monster Den isn't there to use)")
 
     def test_the_tests_never_see_a_real_home(self):   # tests/__init__.py
         self.assertIn("SHYFT_HOME_NOTE", os.environ)
@@ -87,7 +87,7 @@ class WithHome(Base):
         self.assertEqual(records.trace_file(), base / "trace.jsonl")
         self.assertEqual(records.review_file(), base / "review.json")
         self.assertEqual(records.receipts_folder(self.shots("shots")), base / "receipts")
-        self.assertEqual(records.where_words("Shyft's code folder"), "Nook")
+        self.assertEqual(records.where_words("Shyft's code folder"), "My Monster Den")
 
     def test_trace_written_in_home_and_read_from_both(self):
         self.old_trace.write_text(json.dumps({"run_id": "20261127-111154", "file": "old.png"}) + "\n",
@@ -202,7 +202,7 @@ class Renamed(Base):
 
 class Words(unittest.TestCase):
     def test_the_name_is_nook(self):
-        self.assertEqual(words.NAME, "Nook")
+        self.assertEqual(words.NAME, "My Monster Den")
 
     def test_notice_has_no_records_line_and_no_paths(self):   # Dec 4: the records line is gone
         made = "\n".join(where_check.lines([], ("unknown", "x"), ("made", ("no_sign", None))))

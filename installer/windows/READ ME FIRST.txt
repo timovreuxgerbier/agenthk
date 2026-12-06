@@ -25,7 +25,7 @@ YOU NEED
    (we're a student team, not a registered publisher).
    If Windows asks whether an app may make changes (for Python): click "Yes".
    If an older kit installed Shyft before, this replaces that Shyft folder (its
-   made-up screenshots and demo copies) with the new version. Your Nook stays.
+   made-up screenshots and demo copies) with the new version. My Monster Den stays.
    At the end, a Shyft icon is on your Desktop.
 
 2. Open Shyft with the Shyft icon on your Desktop
