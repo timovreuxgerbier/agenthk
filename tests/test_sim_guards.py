@@ -44,6 +44,16 @@ class TestFit(unittest.TestCase):
         self.assertEqual((v["changed"], v["fit"], v["keep"], v["harm"]), (0, [], [], []))
 
 
+class TestTheNameSheWasShown(unittest.TestCase):
+    def test_the_kept_name_is_judged_not_ricks_raw_second_answer(self):                # G20, added after the breaks
+        """Fix B drops words from nowhere before she sees the name; the guards read what she was shown."""
+        v = verdict([(5, "pricing", "pricing-honeybook-plans", ("pricing-honeybook-plans", "pricing-honeybook-plans-attribution")),
+                     (5, "quote", "alpha-beta-gamma-delta", ("quote-alpha-beta", "quote-alpha-beta-like-short-feed"))])
+        self.assertEqual(v["changed"], 1)                              # the first one was shown as Rick named it
+        self.assertEqual(files(v["keep"]), ["Screenshot (2).png"])     # shown with room, and two words gone
+        self.assertEqual(guards().lost_words(v["keep"][0]), ["gamma", "delta"])
+
+
 class TestKeep(unittest.TestCase):
     def test_a_word_of_ricks_that_the_second_look_dropped_is_counted(self):            # G4
         v = verdict([(5, "pricing", "honeybook-pricing-plans", "pricing-plans"),
@@ -117,9 +127,12 @@ class TestLift(unittest.TestCase):
                        (5, "recipe", "overnight-oats-recipe", None), (6, "palette", "dark-mode-ui-palette", None),
                        (7, "chart", "website-visitors-bar-chart", None)])
         self.assertEqual((round(low["within"]), low["lift_ok"]), (25, False))
+        self.assertEqual((low["fit_ok"], low["keep_ok"], low["harm_ok"], low["safe"], low["bleed_ok"], low["passed"]),
+                         (True, True, True, True, True, False))        # break-test fix: LIFT alone fails the verdict
         gap = verdict(self.ON[:4], ["pricing-honeybook-plans", "recipe-overnight-oats", "palette-dark-mode-ui",
                                     "website-visitors-bar-chart"])     # memory off already followed on three
         self.assertEqual((round(gap["within"]), round(gap["between"]), gap["lift_ok"]), (50, 0, False))
+        self.assertFalse(gap["passed"])                                # break-test fix
 
 
 class TestNoiseOnTheName(unittest.TestCase):

@@ -40,8 +40,9 @@ class TestReport(unittest.TestCase):
         self.assertIn("REVISED AFTER RUNS 1 AND 2 WERE SEEN", text)
         self.assertIn("FIT: 1 of 4", text)
         self.assertIn("KEEP: 1 of 4", text)
-        self.assertIn("honeybook-pricing-plans -> palette-pricing-plans", text)   # the names, not only a count
-        self.assertIn("lost: honeybook", text)
+        named = "Screenshot (1).png (pricing): honeybook-pricing-plans -> palette-pricing-plans"
+        self.assertIn("  wrong: " + named + "\n", text)                 # the names, not only a count (break-test fix)
+        self.assertIn("  thin: " + named + " · lost: honeybook\n", text)
         self.assertIn("HARM: 0", text)
         self.assertIn("EXACT (days 5-7): 3 of 4", text)
         self.assertIn("VERDICT (S42 rules): FAIL", text)
@@ -56,6 +57,20 @@ class TestReport(unittest.TestCase):
         self.assertIn("RE-SCORE of a saved world: no model was called", text)
         self.assertIn("LIFT within the memory-on pass (days 5-7): shown 100% vs his first look 0% = 100 points", text)
         self.assertIn("LIFT between the passes (days 5-7): ON 100% vs OFF 0% = 100 points", text)
+        self.assertIn("\n  1 | 1, 0 | 1, 0, (0), 0\n", text)             # break-test fix: the day table is read too
+        self.assertIn("\n  5 | 2, 0 | 2, 2, (0), 2\n", text)
+
+    def test_exact_and_each_lift_line_say_what_they_counted(self):                     # G21, added after the breaks
+        passes, made = world([(5, "pricing", "dribbble-pro-pricing-plans", "pricing-plans")] + CLEAN[1:])
+        text = report(passes, made)
+        self.assertIn("shown 100% vs his first look 0% = 100 points; bar 30 -> PASS", text)
+        self.assertIn("EXACT (days 5-7): 3 of 4 shown names", text)    # four start with her word, three are hers
+        self.assertIn("\n  5 | 2, 0 | 2, 2, (0), 1\n", text)
+        passes, made = world([CLEAN[0]] + [(day, kind, first, None) for day, kind, first, _ in CLEAN[1:]])
+        text = report(passes, made)
+        self.assertIn("LIFT within the memory-on pass (days 5-7): shown 25% vs his first look 0% = 25 points; bar 30 -> FAIL", text)
+        self.assertIn("LIFT between the passes (days 5-7): ON 25% vs OFF 0% = 25 points; bar 30 -> FAIL", text)
+        self.assertIn("VERDICT (S42 rules): FAIL", text)
 
     def test_s41s_rule_is_printed_beside_it_for_the_record(self):
         off = [name for _, _, name, _ in EARLY] + [(name, "Another sentence.") for _, _, name, _ in CLEAN]
@@ -111,6 +126,15 @@ class TestRescore(unittest.TestCase):
             rescore().load(self.folder)
         self.assertIn("memory-off pass", str(stopped.exception))
 
+    def test_passes_that_hold_different_screenshots_stop(self):                        # G22, added after the breaks
+        path = self.trace_of("on")
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        self.assertIn("Screenshot (6).png", lines[5])                  # day 5 has two; drop one, seven days stay
+        path.write_text("".join(lines[:5] + lines[6:]), encoding="utf-8")
+        with self.assertRaises(SystemExit) as stopped:
+            rescore().load(self.folder)
+        self.assertIn("same screenshots", str(stopped.exception))
+
     def test_the_kinds_come_from_the_made_up_set_and_a_foreign_world_stops(self):      # G19
         with self.assertRaises(SystemExit) as stopped:
             rescore().made_for(rescore().load(self.folder))            # these are not the 91's file names
@@ -118,6 +142,10 @@ class TestRescore(unittest.TestCase):
 
 
 class TestShippedState(unittest.TestCase):
+    def test_a_live_simulation_ends_with_the_s42_report(self):                         # G23, added after the breaks
+        text = (Path(__file__).resolve().parent.parent / "dev" / "simulate_learning.py").read_text(encoding="utf-8")
+        self.assertIn("report += \"\\n\" + sim_verdict.report(passes, made, rehearsal=standing_in)", text)
+
     def test_learning_stays_off_after_the_s42_re_score(self):                          # S42 verdict
         text = (Path(__file__).resolve().parent.parent / "harness" / "memory.py").read_text(encoding="utf-8")
         line = next(one for one in text.splitlines() if one.startswith("LEARNING_ON"))

@@ -11,12 +11,15 @@ CLEAR = {"kind": "none", "confidence": 0.9}
 
 
 def line(file, first, second=None, reason="A page.", action="keep_image", run_id="D5"):
-    """One trace line as a run leaves it: Rick's first look, and his second look when there was one."""
+    """One trace line as a run leaves it: Rick's first look, and his second look when there was one.
+    second: the name his second look gave, or (the name the trace kept, his raw answer) when fix B's
+    filter dropped words from it (added after the breaks, S42)."""
     row = {"run_id": run_id, "file": file, "gate": CLEAR, "pip_usage": {"tokens_in": 1},
            "raw_output": json.dumps(dict(PIP, action=action, new_name=first, reason=reason)),
            "check_problems": [], "flagged": False, "second_look": None}
     if second is not None:
-        row["second_look"] = json.dumps({"new_name": second, "raw": json.dumps({"new_name": second})})
+        kept, raw = second if isinstance(second, tuple) else (second, second)
+        row["second_look"] = json.dumps({"new_name": kept, "raw": json.dumps({"new_name": raw})})
     return row
 
 
