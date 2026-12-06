@@ -1,4 +1,4 @@
-SHYFT FOR WINDOWS - READ ME FIRST (kit 5.5)
+SHYFT FOR WINDOWS - READ ME FIRST (kit 5.6)
 =========================================
 
 Shyft looks at screenshots on your computer and suggests what to keep, rename or clear
@@ -16,7 +16,7 @@ YOU NEED
    Right-click Shyft-Tester-Windows.zip > Extract All > Extract.
    The files don't work from inside the zip (Windows may offer to run them anyway:
    the button then says "unzip first" and waits). The new folder is called
-   Shyft-Tester-Windows-kit5.5: if you have an older kit folder, use this one.
+   Shyft-Tester-Windows-kit5.6: if you have an older kit folder, use this one.
 
 1. Double-click "1 Install Shyft"
    It installs Python and Ollama (both free) only if you don't have them, then
