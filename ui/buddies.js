@@ -1,4 +1,5 @@
-// buddies.js — Bloop (yellow, needs your OK), Rick (red, suggestions), Zippy (blue, locked).
+// buddies.js — Zippy (blue, locked), Rick (red, suggestions), Bloop (yellow, needs your approval).
+// Always shown in that order, left to right: blue, red, yellow (Ana, Dec 6). Same as the icon.
 // Art follows the brand file (WebsiteTriangles): soft triangles, big eyes, small mouths.
 // Themes (themes.js) may add an accessory on top. They NEVER change a buddy's colour,
 // because each colour carries one meaning in the app.
@@ -38,8 +39,8 @@ function trio(size, named) {
     return named ? "<span style='display:inline-flex;flex-direction:column;align-items:center;gap:6px'>" + svg +
       "<span class='small' style='font-weight:600'>" + NAMES[who] + "</span></span>" : svg;
   }
-  return "<span class='row' style='gap:" + Math.round(size * .45) + "px;align-items:flex-end'>" + one("bloop", size, "idle b1 themed") +
-    one("pip", Math.round(size * 1.2), "idle b2 themed") + one("zippy", size, "idle b3 themed") + "</span>";
+  return "<span class='row' style='gap:" + Math.round(size * .45) + "px;align-items:flex-end'>" + one("zippy", size, "idle b1 themed") +
+    one("pip", Math.round(size * 1.2), "idle b2 themed") + one("bloop", size, "idle b3 themed") + "</span>";
 }
 
 // One short reaction: "hop" (approved), "nod" (locked), "tilt" (needs your OK).

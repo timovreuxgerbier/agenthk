@@ -26,9 +26,9 @@
     zippy: ["M43 76 Q50 82 57 76", "M41 75 Q50 84 59 75", "M40 73 Q50 90 60 73 Z"]
   };
   var WHO = [
-    { who: "bloop", name: "Bloop", says: "I'm Bloop. When Rick isn't sure, I ask you first. Nothing moves without your OK." },
+    { who: "zippy", name: "Zippy", says: "I'm Zippy. If a screenshot looks private, I lock it and stop reading." },
     { who: "pip", name: "Rick", says: "I'm Rick. I suggest what to do with each screenshot. You decide." },
-    { who: "zippy", name: "Zippy", says: "I'm Zippy. If a screenshot looks private, I lock it and stop reading." }
+    { who: "bloop", name: "Bloop", says: "I'm Bloop. When Rick isn't sure, I ask you first. Nothing moves without your OK." }
   ];
 
   function el(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }

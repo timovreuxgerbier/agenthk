@@ -21,9 +21,9 @@ function Show-Opening {
       $f.Text = "Shyft"; $f.TopMost = $true; $f.StartPosition = "CenterScreen"
       $f.FormBorderStyle = "FixedDialog"; $f.ControlBox = $false; $f.ShowInTaskbar = $true
       $f.ClientSize = New-Object System.Drawing.Size(380, 160); $f.BackColor = [System.Drawing.Color]::White
-      # The three buddies' colours, as three still dots (fixed: Bloop, Rick, Zippy)
+      # The three buddies' colours, as three still dots (fixed order: Zippy, Rick, Bloop = blue, red, yellow)
       $x = 30
-      foreach ($c in @("#F7C531", "#E63946", "#2F7BEA")) {
+      foreach ($c in @("#2F7BEA", "#E63946", "#F7C531")) {
         $d = New-Object System.Windows.Forms.Panel
         $d.BackColor = [System.Drawing.ColorTranslator]::FromHtml($c)
         $d.SetBounds($x, 36, 18, 18)
