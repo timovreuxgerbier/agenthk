@@ -138,7 +138,7 @@ try {
   if ($serve) { Stop-Process -Id $serve.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 1 }
   Save-ServeLog $serveLog
   Set-Awake $false
-  Start-OllamaApp                                  # put Ollama back to normal
+  # Ollama stays off afterwards, as when Shyft's own window closes (starting the Ollama app opens its window)
 }
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green

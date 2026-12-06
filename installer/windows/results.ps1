@@ -76,6 +76,7 @@ function Note($reason) {
 }
 function Stop-Shyft($t) {
   Note "STOPPED: $t"
+  if (Get-Command Stop-OurOllama -ErrorAction SilentlyContinue) { Stop-OurOllama }   # a stop leaves Ollama as found too
   Write-Host ""; Write-Host "STOPPED: $t" -ForegroundColor Red
   Write-Host "This was written down in 'Shyft test results' on your Desktop. Please send that folder anyway."
   Read-Host "Press Enter to close this window" | Out-Null; exit 1

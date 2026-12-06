@@ -49,7 +49,7 @@ if ($ram -lt 8) {
 
 Say "2/6  Checking free space"
 $ol = Find-Ollama
-if ($ol -and -not (Test-OllamaUp)) { Start-OllamaApp; Wait-Ollama | Out-Null }
+if ($ol -and -not (Test-OllamaUp)) { Start-OllamaHidden; Wait-Ollama | Out-Null }
 $need = $MarginGB; $toGet = @(); $named = @()
 foreach ($m in $Models.Keys) {
   if ($ol -and (Test-OllamaUp) -and (Test-Model $ol $m)) { continue }
@@ -84,7 +84,7 @@ if (-not $ol) {
   Update-Path; $ol = Find-Ollama
   if (-not $ol) { Stop-Shyft "Couldn't find Ollama after installing. Open Ollama once from the Start menu, then run this again." }
 } else { Ok "Ollama was already here: using it as it is" }
-if (-not (Test-OllamaUp)) { Start-OllamaApp }
+if (-not (Test-OllamaUp)) { Start-OllamaHidden }
 if (-not (Wait-Ollama)) { Stop-Shyft "Ollama didn't start. Open it from the Start menu (llama icon by the clock), then run this again." }
 Ok "Ollama is running"
 if (-not (Test-CloudReport)) { Stop-Shyft $TooOld }   # before the long downloads
@@ -113,6 +113,7 @@ foreach ($m in $Models.Keys) {                # D27: exactly the measured builds
 Ok "Both models are the exact builds Shyft was measured with"
 Set-PcLine "Models" (($Models.Keys | ForEach-Object { "$_ ($($ModelIds[$_]))" }) -join ", ")
 Save-OllamaInfo $ol
+Stop-OurOllama                                  # if the kit started Ollama, it stops it: Shyft starts its own
 
 Say "6/6  Shyft code and test screenshots"
 $mark = Join-Path $ShyftHome ".shyft_kit_commit"

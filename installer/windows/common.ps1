@@ -69,10 +69,11 @@ function Test-OllamaUp {
   try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://127.0.0.1:11434/api/tags" | Out-Null; return $true } catch { return $false }
 }
 function Wait-Ollama { for ($i = 0; $i -lt 60; $i++) { if (Test-OllamaUp) { return $true }; Start-Sleep 2 }; return $false }
-function Start-OllamaApp {
-  $app = Join-Path $OllamaDir "ollama app.exe"
-  if (Test-Path $app) { Start-Process $app } else { $o = Find-Ollama; if ($o) { Start-Process $o -ArgumentList "serve" -WindowStyle Hidden } }
-}
+# Starts Ollama with NO window (newer Ollama apps open their own window: Ana, Dec 6). Only the script that
+# started it stops it again (Stop-OurOllama, also on a stop), so the PC is left as found.
+$OurOllama = $null
+function Start-OllamaHidden { $o = Find-Ollama; if ($o) { $script:OurOllama = Start-Process -FilePath $o -ArgumentList "serve" -WindowStyle Hidden -PassThru } }
+function Stop-OurOllama { if ($script:OurOllama) { Stop-Process -Id $script:OurOllama.Id -Force -ErrorAction SilentlyContinue; $script:OurOllama = $null } }
 # Shyft's cloud lock asks Ollama (/api/status) whether its cloud is off, before every run. Ollama older than
 # 0.40.17 can't answer, so every run would stop. The kit never updates Ollama: it checks and says so instead.
 function Test-CloudReport {
