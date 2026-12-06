@@ -50,11 +50,14 @@ function trio(size, named, eyes) {
 function working(id, who) {
   var el = document.getElementById(id); if (!el) return;
   el.setAttribute("data-working", who || "");
-  [].forEach.call(el.querySelectorAll("svg.buddy[data-who]"), function (svg) {
-    var w = svg.getAttribute("data-who"), tmp = document.createElement("div");
-    tmp.innerHTML = buddy(w, 10, (svg.getAttribute("class") || "").replace(/^buddy\s*/, ""), w === who ? "open" : "closed");
-    svg.innerHTML = tmp.firstChild.innerHTML;
-  });
+  [].forEach.call(el.querySelectorAll("svg.buddy[data-who]"), function (svg) { eyesTo(svg, svg.getAttribute("data-who") === who ? "open" : "closed"); });
+}
+// One buddy's eyes, "open" or "closed", changed in place (e.g. Zippy opens his when you press "Show me").
+function eyesTo(svg, eyes) {
+  if (!svg) return;
+  var tmp = document.createElement("div");
+  tmp.innerHTML = buddy(svg.getAttribute("data-who"), 10, (svg.getAttribute("class") || "").replace(/^buddy\s*/, ""), eyes);
+  svg.innerHTML = tmp.firstChild.innerHTML;
 }
 
 // One short reaction: "hop" (approved), "nod" (locked), "tilt" (needs your OK).

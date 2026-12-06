@@ -55,7 +55,7 @@ function trustDeck(from) {
       a: function () { return ladderArt(i); } };
   });
   items.push({ t: "The safety net", b: TRUST_ALWAYS + " " + TRUST_BACK + " Climbing the ladder by itself is coming too.",
-    a: function () { return buddy("zippy", 60, "idle", "open"); } });
+    a: function () { return buddy("zippy", 60, "idle", "closed"); } });
   openDeck({ name: "Trust ladder", items: items, from: from });
 }
 document.getElementById("tr-walk").onclick = function () { trustDeck("tr-walk"); };

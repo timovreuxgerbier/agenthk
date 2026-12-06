@@ -35,7 +35,7 @@ function noBrokenImages(el) {      // if a screenshot file is missing, say so in
 }
 function preview(it) {
   var p = SAMPLE_PREVIEWS[it.id] || {};
-  if (it.state === "locked") return "<div class='preview locked' id='pv'>" + buddy("zippy", 64, "", "open") +
+  if (it.state === "locked") return "<div class='preview locked' id='pv'>" + buddy("zippy", 64, "", "closed") +
     "<p style='margin:0'>Hidden on purpose.</p><button class='quiet' id='showme'>Show me</button></div>";
   if (window.LIVE) return "<div class='preview' id='pv'></div>";   // stage 3: the real picture, in wire()
   if (p.img) return "<div class='preview'>" + shot(p, "Screenshot: " + (it.reason || it.file)) + "</div>";
@@ -55,7 +55,7 @@ function opt(action, label, act, colour, suggested) {
 }
 function details(it) {
   var gi = group(it), g = GROUPS[gi], colour = ["y", "r", "b"][gi];
-  var h = "<div class='row'>" + buddy(g[2], 40, "who", "open") + "<span class='pill " + g[0] + "'>" + g[1] + "</span></div>";
+  var h = "<div class='row'>" + buddy(g[2], 40, "who", it.state === "locked" ? "closed" : "open")   // Zippy: eyes closed until "Show me" + "<span class='pill " + g[0] + "'>" + g[1] + "</span></div>";
   var later = "<button class='quiet' data-act='skip'>Not now</button><span class='spacer'></span>";
   if (it.state === "locked") return { top: h + "<h1 style='font-size:28px'>" + esc(KIND_COPY[it.kind] || KIND_COPY.gate_error) + "</h1>" +
     "<p class='sub'>Taken " + niceDate(it.file_date) + ". What should happen to it?</p>",
@@ -91,6 +91,7 @@ function wire(it) {
   noBrokenImages(el);
   if (window.LIVE && it.state !== "locked") livePicture(it.id, false, document.getElementById("pv"));
   var sm = document.getElementById("showme"); if (sm) sm.onclick = function () {   // shown only because the person asked
+    eyesTo(el.querySelector("svg.who"), "open");                    // Zippy opens his eyes only now (Ana, Dec 6)
     if (window.LIVE) return livePicture(it.id, true, document.getElementById("pv"));
     var p = SAMPLE_PREVIEWS[it.id] || {};
     document.getElementById("pv").innerHTML = p.img ? shot(p, "Locked screenshot you asked to see") :
