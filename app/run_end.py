@@ -34,9 +34,9 @@ def _looked_door(short, done, planned):
     from harness import home_words as words
     where = words.DOOR + " in " + words.NAME
     if planned and done == planned:
-        return ("Rick and Zippy looked at your %d newest screenshots in %s." % (planned, where) if short
-                else "Rick and Zippy looked at every screenshot in %s." % where)
-    return "Rick and Zippy looked at %d of your %d newest screenshots in %s." % (done, planned, where)
+        return ("Rick and Zippy looked at your %d newest pictures in %s." % (planned, where) if short
+                else "Rick and Zippy looked at every picture in %s." % where)
+    return "Rick and Zippy looked at %d of your %d newest pictures in %s." % (done, planned, where)
 
 
 def ending(job, last_words):

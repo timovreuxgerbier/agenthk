@@ -20,6 +20,9 @@ HANDLED = ("renamed", "kept", "moved")
 UNREADABLE = ("Shyft couldn't read one of its receipts, so it won't look at " + words.DOOR
               + " until that receipt is looked at.")
 NO_NOOK = "There is no " + words.NAME + " yet, so there is no door to open. Make it first: python3 -m harness.home_cli make"
+PICTURES = "Shyft reads the pictures in it (PNG and JPG) and leaves any other file alone. Other files are in development."
+OLD_LEFT = ("Your earlier folder, " + words.OLD_DOOR + ", is still there. Shyft doesn't read it any more: "
+            "move what you want sorted into " + words.DOOR + ", and change your screenshot setting to the new folder.")
 NOT_A_FOLDER = "Something named \"" + words.DOOR + "\" is in " + words.NAME + " and isn't a folder. Shyft left it alone."
 ROUTE = ["To send new screenshots here, you change the settings yourself. On Windows 11 there are two doors",
          "(S40, found on the Legion):",
@@ -112,4 +115,5 @@ def make():
     there = door.is_dir()
     door.mkdir(exist_ok=True)
     first = ("The door was already there: " if there else "Made the door: ") + str(door)
-    return True, [first, ""] + ROUTE
+    old = [OLD_LEFT] if (nook / words.OLD_DOOR).is_dir() else []   # S43b: never moved or read, only pointed out
+    return True, [first, PICTURES] + old + [""] + ROUTE

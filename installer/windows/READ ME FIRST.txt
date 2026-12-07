@@ -3,9 +3,10 @@ SHYFT FOR WINDOWS - READ ME FIRST (kit 5.14)
 
 Shyft looks at screenshots on your computer and suggests what to keep, rename or clear
 out. You approve every change, and you can undo it. Out of the box, Shyft works on 91
-made-up screenshots that come with it. If you choose (step 2b), it also looks at the
-screenshots you send to one folder, Screenshots For Sorting, in My Monster Den.
-Nothing else on your computer: your older screenshots and other files stay unread.
+made-up screenshots that come with it. If you choose (step 2b), it also looks at what
+you send to one folder, Files For Sorting, in My Monster Den.
+Today Shyft reads pictures only (PNG and JPG): any other file in that folder is left
+alone. Other files are in development. Nothing else on your computer is read.
 
 YOU NEED
   - Windows 10 (version 22H2) or Windows 11, with Microsoft Edge (it comes with Windows)
@@ -36,7 +37,7 @@ YOU NEED
    In Shyft's window: get it ready, let Rick and Zippy look at the made-up
    screenshots, review their suggestions, make the changes, and undo them if you like.
    Only copies of the made-up screenshots change.
-   (After step 2b, Shyft looks at your screenshots in Screenshots For Sorting instead:
+   (After step 2b, Shyft looks at the pictures in Files For Sorting instead:
    see below.)
    To close Shyft, close its window. That closes Shyft completely: if it was in the
    middle of making changes, it finishes those first.
@@ -47,17 +48,20 @@ YOU NEED
    b. Open PowerShell (press Start, type PowerShell, press Enter) and paste:
         cd $HOME\Shyft; py -3 -m harness.home_cli door
       (If it says "py" isn't recognized, use python instead of py -3.)
-      It makes one folder, Screenshots For Sorting, inside My Monster Den, and prints
+      It makes one folder, Files For Sorting, inside My Monster Den, and prints
       the steps to send new screenshots there. Shyft changes no Windows setting itself.
    c. Follow the printed steps (Snipping Tool: ... > Settings > Screenshots folder >
-      Change, and choose Screenshots For Sorting). Take 2 or 3 screenshots of something
+      Change, and choose Files For Sorting). Take 2 or 3 screenshots of something
       harmless, and check they landed in that folder.
-   d. Open Shyft again. Its short run now looks at up to 7 of your newest screenshots
+   d. Open Shyft again. Its short run now looks at up to 7 of your newest pictures
       there. Shyft works on those originals, not copies: every rename and move is on a
       receipt in My Monster Den, and you can undo it (if anything can't be put back,
       Shyft tells you which). Nothing is ever deleted: what you clear goes to
       To Be Deleted, next to that folder, for you to empty.
    e. To stop: point Snipping Tool's Screenshots folder back where it was.
+   Used kit 5.13's "Screenshots For Sorting"? Shyft no longer reads it. Run b again:
+   it makes Files For Sorting next to it. Move what you want sorted, and point
+   Snipping Tool at the new folder. The old folder and what's in it are left as they are.
    The measured test (For testers, below) never reads this folder.
 
 3. When you're done
@@ -65,7 +69,7 @@ YOU NEED
    downloaded, the Shyft folder it made, and the Shyft icon. It tells you which
    programs it installed (Python, Ollama) and how to remove them, but doesn't
    uninstall them by itself.
-   My Monster Den stays, with anything in Screenshots For Sorting and To Be Deleted:
+   My Monster Den stays, with anything in Files For Sorting and To Be Deleted:
    those are your screenshots. If you did step 2b, point Snipping Tool back first.
 
 FOR TESTERS (the Shyft team's measured test)
