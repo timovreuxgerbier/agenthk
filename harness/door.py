@@ -19,7 +19,7 @@ SOURCE = "nook"                      # what a review made from the door says (re
 HANDLED = ("renamed", "kept", "moved")
 UNREADABLE = ("Shyft couldn't read one of its receipts, so it won't look at " + words.DOOR
               + " until that receipt is looked at.")
-NO_NOOK = "There is no " + words.NAME + " yet, so there is no door to open. Make it first: python3 -m harness.home_cli make"
+NO_NOOK = "There is no " + words.NAME + " yet, so there is no door to open. Make it first: " + words.RUN + " -m harness.home_cli make"
 PICTURES = "Shyft reads the pictures in it (PNG and JPG) and leaves any other file alone. Other files are in development."
 OLD_LEFT = ("Your earlier folder, " + words.OLD_DOOR + ", is still there. Shyft doesn't read it any more: "
             "move what you want sorted into " + words.DOOR + ", and change your screenshot setting to the new folder.")

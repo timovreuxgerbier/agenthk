@@ -28,14 +28,14 @@ def show(user=None, note=None, check=sync_check.check):
     answer, reason = check(holder)
     if answer == sync_check.INSIDE:        # rule 1: never propose a place that fails the check
         return ["Your user folder is inside OneDrive, so Shyft doesn't propose it.",
-                "To choose a place: python3 -m harness.home_cli make \"<a folder you choose>\""]
+                "To choose a place: " + words.RUN + " -m harness.home_cli make \"<a folder you choose>\""]
     if answer == sync_check.UNKNOWN:
         return ["Shyft couldn't check your user folder (" + str(reason) + "), so it proposes "
-                "nothing. To choose a place: python3 -m harness.home_cli make \"<a folder>\""]
+                "nothing. To choose a place: " + words.RUN + " -m harness.home_cli make \"<a folder>\""]
     return ["Shyft proposes making " + words.NAME + " in " + words.shown(holder) + ".",
             words.SENTENCE,
-            "To make it there: python3 -m harness.home_cli make",
-            "To choose another place: python3 -m harness.home_cli make \"<a folder you choose>\""]
+            "To make it there: " + words.RUN + " -m harness.home_cli make",
+            "To choose another place: " + words.RUN + " -m harness.home_cli make \"<a folder you choose>\""]
 
 
 def main(args):
@@ -47,7 +47,7 @@ def main(args):
         print("\n".join(lines))
         return 0 if ok else 1
     if args[0] != "make":
-        print("Use: python3 -m harness.home_cli  |  make [folder] [--yes-onedrive] [--yes-unchecked]  |  door")
+        print("Use: " + words.RUN + " -m harness.home_cli  |  make [folder] [--yes-onedrive] [--yes-unchecked]  |  door")
         return 2
     rest = [a for a in args[1:] if not a.startswith("--")]
     ok, lines = home.make(rest[0] if rest else None, "--yes-onedrive" in args, "--yes-unchecked" in args)

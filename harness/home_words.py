@@ -18,6 +18,8 @@ ABOUT_FILE = "About this folder.txt"
 DOOR = "Files For Sorting"     # S43b (team ruling, Dec 6): the brand's name; Shyft reads only pictures in it today
 OLD_DOOR = "Screenshots For Sorting"   # S40, D112: the name before Dec 6; never read, only pointed out
 BIN = "To Be Deleted"                # S40: inside the home, next to the door (execute.BIN)
+# The command people type to run Shyft's own Python (Dec 7): "py -3" on Windows, "python3" on a Mac.
+RUN = "py -3" if __import__("sys").platform == "win32" else "python3"
 SENTENCE = (NAME + " is your folder. Shyft sorts your screenshots here, and everything in it "
             "stays yours and stays put if you remove Shyft.")
 ABOUT_TEXT = (SENTENCE + "\n\n"

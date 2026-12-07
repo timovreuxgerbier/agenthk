@@ -76,7 +76,7 @@ function liveUndo(button) {
     if (!r) return liveAfter("Nothing was put back", why, [], true, null);
     if (r.nothing_to_undo) return liveAfter("Nothing to undo", "Everything is already as it was.", [], false, null);
     var later = r.not_yet || [];
-    liveAfter(later.length ? "Put back, except for some" : "Everything is back",
+    liveAfter(later.length ? "Put back, except for some" : "Everything from this review is back",
       r.put_back + " put back as it was." + (r.left_alone.length ? " " + r.left_alone.length + " left as they are." : ""),
       later.concat(r.left_alone || []), r.can_undo, null, later.length ? "Not back yet" : "Left as they are");
   });
