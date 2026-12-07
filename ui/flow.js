@@ -100,7 +100,7 @@ function startSorting() {
   document.getElementById("sort-title").textContent = "Looking at your screenshots";
   document.getElementById("sort-sub").textContent = "On this computer. Nothing moves yet.";
   document.getElementById("sort-later").textContent = "Tell me when it's ready";
-  working("sort-buddies", "pip");   // the prototype: Rick looks; Zippy and Bloop rest
+  working("sort-buddies", "pip");   // the prototype: Rick looks; Zippy rests
   (function tick() {
     n++;
     document.getElementById("sort-fill").style.width = Math.round(n / total * 100) + "%";

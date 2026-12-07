@@ -35,14 +35,16 @@ function buddy(who, size, extra, eyes) {
 // The three together, gently bobbing. named=true adds each name underneath, where people first meet them.
 // eyes: "open" (Welcome only), "closed" (nobody is working: the default), or who is working ("zippy" or "pip").
 var NAMES = { bloop: "Bloop", pip: "Rick", zippy: "Zippy" };
-function trio(size, named, eyes) {
+// only: a list of who to show (the sorting screen shows just Zippy and Rick: Bloop has no job there).
+function trio(size, named, eyes, only) {
   function one(who, s, cls) {
     var e = eyes === "open" ? "open" : eyes === who ? "open" : "closed", svg = buddy(who, s, cls, e);
     return named ? "<span style='display:inline-flex;flex-direction:column;align-items:center;gap:6px'>" + svg +
       "<span class='small' style='font-weight:600'>" + NAMES[who] + "</span></span>" : svg;
   }
-  return "<span class='row' style='gap:" + Math.round(size * .45) + "px;align-items:flex-end'>" + one("zippy", size, "idle b1 themed") +
-    one("pip", Math.round(size * 1.2), "idle b2 themed") + one("bloop", size, "idle b3 themed") + "</span>";
+  function has(who) { return !only || only.indexOf(who) >= 0; }
+  return "<span class='row' style='gap:" + Math.round(size * .45) + "px;align-items:flex-end'>" + (has("zippy") ? one("zippy", size, "idle b1 themed") : "") +
+    (has("pip") ? one("pip", Math.round(size * 1.2), "idle b2 themed") : "") + (has("bloop") ? one("bloop", size, "idle b3 themed") : "") + "</span>";
 }
 
 // Who is working right now ("zippy", "pip", or "" for nobody): his eyes open, the others' close.
@@ -59,6 +61,7 @@ function eyesTo(svg, eyes) {
   var tmp = document.createElement("div");
   tmp.innerHTML = buddy(svg.getAttribute("data-who"), 10, (svg.getAttribute("class") || "").replace(/^buddy\s*/, ""), eyes);
   svg.innerHTML = tmp.firstChild.innerHTML;
+  svg.classList.add("wake"); setTimeout(function () { svg.classList.remove("wake"); }, 500);   // eyes fade, never snap
 }
 
 // One short reaction: "hop" (approved), "nod" (locked), "tilt" (needs your OK).

@@ -93,6 +93,8 @@ textarea{font:inherit;font-size:16px;background:var(--card);color:var(--text);bo
 .nod{animation:nod .7s ease-in-out}
 .tilt{animation:tilt .7s ease-in-out}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.buddy.wake .eye circle,.buddy.wake .shut{animation:eyein .45s ease}   /* who's working changed: the eyes fade (Dec 7) */
+@keyframes eyein{from{opacity:0}to{opacity:1}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-14px) scaleX(.94)}70%{transform:translateY(0) scaleY(.9)}100%{transform:none}}
 @keyframes nod{0%,100%{transform:none}30%{transform:translateY(3px) scaleY(.92)}60%{transform:translateY(-2px)}}
@@ -108,5 +110,5 @@ textarea{font:inherit;font-size:16px;background:var(--card);color:var(--text);bo
 .proto[hidden]{display:none}
 .proto button{min-height:34px;font-size:13px;padding:0 12px;border-color:#3a3f3d;color:#cdd}
 .protoonly{display:none}body.proto-on .protoonly{display:inline-flex}
-@media (prefers-reduced-motion:reduce){.flame,.fall,.buddy,.buddy .eye,.idle,.hop,.nod,.tilt{animation:none!important}.fill{transition:none}}
+@media (prefers-reduced-motion:reduce){.flame,.fall,.buddy,.buddy .eye,.buddy .eye circle,.buddy .shut,.idle,.hop,.nod,.tilt{animation:none!important}.fill{transition:none}}
 @media (max-width:860px){.rgrid{grid-template-columns:1fr}.screen{padding:28px 24px 0}}

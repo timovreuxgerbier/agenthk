@@ -79,5 +79,5 @@ function applyTheme(id, d) {
   document.getElementById("scene").innerHTML = t ? t.scene(d) : "";
   document.getElementById("greeting").textContent = t ? t.greet(d) : "";
   document.getElementById("welcome-buddies").innerHTML = trio(52, true, "open");   // first meeting: names, eyes open
-  var sb = document.getElementById("sort-buddies"); sb.innerHTML = trio(52, false, sb.getAttribute("data-working") || "closed");
+  var sb = document.getElementById("sort-buddies"); sb.innerHTML = trio(52, false, sb.getAttribute("data-working") || "closed", ["zippy", "pip"]);   // Bloop has no job while sorting
 }
