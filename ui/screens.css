@@ -78,3 +78,14 @@ h1[tabindex="-1"]:focus{outline:none}
 .ho-text p{margin:0 0 10px;font-size:15px;line-height:1.4}
 .ho-buttons{display:flex;gap:10px;align-items:center}
 .ho-buttons button{padding:8px 14px;font-size:14px}
+
+/* The cloud refusal (refusal.js): Shyft's one red stop. Red only for this, so it reads as a stop and
+   not as Rick's colour or the main button. Words say it too (the heading and the box), never colour alone. */
+.needs .alarm{color:var(--r);font-weight:800}
+.refusal{background:var(--rbg);border:2px solid var(--r);border-left-width:6px;border-radius:12px;padding:14px 18px;
+  text-align:left;max-width:36em;width:100%;margin:4px 0}
+.refusal p{margin:0 0 6px;color:var(--text);font-size:16px;line-height:1.45}
+.refusal .refusal-title{color:var(--r);font-weight:800;font-size:19px}
+.refusal p.small{color:var(--muted);font-size:14px;margin:8px 0 0}
+.center .refusal{margin:4px auto}
+h1.alarm{color:var(--r)}

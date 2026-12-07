@@ -64,13 +64,18 @@ function liveSort() {
   var again = document.getElementById("sort-again");
   again.hidden = true; again.onclick = liveSort; again.className = "main";   // Sphinx, Dec 1: after a stop, a way forward right here
   review.hidden = true; fill.style.width = "0%"; count.textContent = ""; notice.textContent = "";
+  sortRefusedClear();   // a red refusal from the last attempt goes away (refusal.js)
   title.textContent = "Getting ready to look";
   sub.textContent = "Nothing is moved, renamed or deleted.";   // S43: which screenshots, once the job says (job.door)
   document.getElementById("sort-later").textContent = "Back to start";
   liveSend("/api/run", liveCount ? JSON.stringify({ count: liveCount }) : "{}", function (job, why) {
     if (!job) {   // e.g. the cloud is on: fix it, then try again here
       title.textContent = "Shyft can't start yet"; sub.textContent = why;
-      again.textContent = "Try again"; again.hidden = false; again.focus(); return;
+      again.textContent = "Try again"; again.hidden = false; again.focus();
+      liveGet("/api/status", function (s) {   // red only when the reason is the cloud (refusal.js), asked of Ollama itself
+        if (s && s.ollama && s.ollama.cloud === "on") sortRefused(s.ollama.cloud_fix);
+      });
+      return;
     }
     sub.textContent = (job.door ? DOOR_COPY.label + ". "
       : liveCount ? SHORT_COPY.label + ". " : "On this computer, made-up test screenshots only. ") + "Nothing is moved, renamed or deleted.";
@@ -93,6 +98,7 @@ function liveSort() {
       if (j.state !== "done") {   // stopped, or the run stopped: start again from here, no setup again
         again.textContent = j.state === "failed" ? "Try again" : "Start again";
         again.hidden = false; again.focus();
+        if (j.state === "failed" && String(j.message).indexOf("CLOUD LOCK: ") >= 0) sortRefused(j.message, "");   // the harness lock stopped run.py (app/run_end.py: "The run stopped: CLOUD LOCK: ...")
       }
       if (j.state === "done") fill.style.width = "100%";
       if (j.review) liveReview(function (ok) {   // run.py wrote its own review; show it only if it is this run's
