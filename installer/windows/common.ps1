@@ -2,8 +2,8 @@
 # Must work in Windows PowerShell 5.1 (what Windows ships). Keep this file plain ASCII:
 # 5.1 misreads other characters in files without a BOM.
 
-$KitVersion = "kit 5.14"
-$CodeCommit = "ceb18ad5e04ff74b9c4107dab2baa468d73f75b4"   # the ONE version of Shyft this kit installs (kit 5.13 + Welcome: Your files, sorted)
+$KitVersion = "kit 5.15"
+$CodeCommit = "d6e9008126602d07bab91a9e212bbc122014f1e6"   # the ONE version of Shyft this kit installs (kit 5.14 + #45: Files For Sorting, screens say pictures)
 $CodeZipPattern = "agenthk-$($CodeCommit.Substring(0, 7))*.zip"   # GitHub "Download ZIP" of that commit, kept in files/
 # Decision D27 (Nov 25): exactly these two model builds on every platform, checked by id after install.
 # (The short names download different builds on a Mac.)
@@ -13,7 +13,7 @@ $Models     = [ordered]@{ $Zippy = 6.6; $Rick = 4.6 }      # GB. Zippy's, then R
 $ModelIds   = @{ $Zippy = "dc35e8d9c606"; $Rick = "b37049369adf" }   # the ID column of "ollama list"
 $OllamaGB   = 4                                         # Ollama's docs: at least 4 GB for its own install
 $MarginGB   = 2
-$Tests      = "tests.test_app_calls tests.test_app_refused tests.test_attack_score tests.test_batch tests.test_caps tests.test_check_misses tests.test_cloud_lock tests.test_cost tests.test_disk_check tests.test_execute tests.test_gate tests.test_golden tests.test_home tests.test_layouts_score tests.test_line_cap tests.test_naming tests.test_nook_calls tests.test_note tests.test_one_line tests.test_outside_text tests.test_printed_lines tests.test_read_score tests.test_receipt_words tests.test_records tests.test_requirements tests.test_review_write tests.test_run_counts tests.test_run_ending tests.test_run_ends tests.test_run_result tests.test_run_stops tests.test_server tests.test_sync_check tests.test_two_models tests.test_undo tests.test_where_check tests.test_words_check tests.test_words_password tests.test_words_real tests.test_words_score tests.test_zoom app.test_shyft_app app.test_jobs app.test_review_api app.test_note_api app.test_run_end tests.test_door tests.test_door_run tests.test_record_count" -split " "   # 504 tests (code ceb18ad)
+$Tests      = "tests.test_app_calls tests.test_app_refused tests.test_attack_score tests.test_batch tests.test_caps tests.test_check_misses tests.test_cloud_lock tests.test_cost tests.test_disk_check tests.test_execute tests.test_gate tests.test_golden tests.test_home tests.test_layouts_score tests.test_line_cap tests.test_naming tests.test_nook_calls tests.test_note tests.test_one_line tests.test_outside_text tests.test_printed_lines tests.test_read_score tests.test_receipt_words tests.test_records tests.test_requirements tests.test_review_write tests.test_run_counts tests.test_run_ending tests.test_run_ends tests.test_run_result tests.test_run_stops tests.test_server tests.test_sync_check tests.test_two_models tests.test_undo tests.test_where_check tests.test_words_check tests.test_words_password tests.test_words_real tests.test_words_score tests.test_zoom app.test_shyft_app app.test_jobs app.test_review_api app.test_note_api app.test_run_end tests.test_door tests.test_door_run tests.test_record_count" -split " "   # 505 tests (code d6e9008)
 
 $ShyftHome  = Join-Path $HOME "Shyft"
 $KitDir     = Join-Path $env:LOCALAPPDATA "ShyftTesterKit"       # outside the Shyft folder, survives a failed install
