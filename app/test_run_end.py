@@ -26,9 +26,9 @@ class DoorWords(unittest.TestCase):   # S43 (Sphinx, Dec 6): her own screenshots
     def test_a_door_run_names_her_screenshots(self):
         from harness import home_words as words
         where = words.DOOR + " in " + words.NAME
-        self.assertEqual(run_end.looked(True, 3, 3, door=True), "Rick and Zippy looked at your 3 newest screenshots in %s." % where)
-        self.assertEqual(run_end.looked(True, 2, 3, door=True), "Rick and Zippy looked at 2 of your 3 newest screenshots in %s." % where)
-        self.assertEqual(run_end.looked(False, 5, 5, door=True), "Rick and Zippy looked at every screenshot in %s." % where)
+        self.assertEqual(run_end.looked(True, 3, 3, door=True), "Rick and Zippy looked at your 3 newest pictures in %s." % where)
+        self.assertEqual(run_end.looked(True, 2, 3, door=True), "Rick and Zippy looked at 2 of your 3 newest pictures in %s." % where)
+        self.assertEqual(run_end.looked(False, 5, 5, door=True), "Rick and Zippy looked at every picture in %s." % where)
         for done in (0, 2, 3):
             said = run_end.looked(True, done, 3, door=True)
             self.assertNotIn("made-up", said); self.assertNotIn("cop", said)
@@ -40,7 +40,7 @@ class DoorWords(unittest.TestCase):   # S43 (Sphinx, Dec 6): her own screenshots
             end = run_end.ending({"run_id": "r1", "short": True, "review": True, "door": True}, "")
         finally:
             run_end.result = real
-        self.assertIn("your 3 newest screenshots", end["message"]); self.assertNotIn("made-up", end["message"])
+        self.assertIn("your 3 newest pictures", end["message"]); self.assertNotIn("made-up", end["message"])
 
 
 class Endings(unittest.TestCase):

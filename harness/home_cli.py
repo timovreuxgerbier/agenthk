@@ -5,7 +5,7 @@
 #   python3 -m harness.home_cli make "D:\Folder"    make it inside a folder you choose
 #   add --yes-onedrive   to make it inside OneDrive anyway (Shyft says what that means)
 #   add --yes-unchecked  to make it where Shyft couldn't check
-#   python3 -m harness.home_cli door                S40 (D112): open the door, "Screenshots For Sorting",
+#   python3 -m harness.home_cli door                S40 (D112): open the door, "Files For Sorting",
 #                                                   inside it, and print how to route Windows' screenshots there
 
 import sys

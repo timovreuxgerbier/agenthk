@@ -26,7 +26,7 @@ class DoorWorld(World):
         made, _ = home.make(user=self.user, check=lambda folder: (sync_check.NO_SIGN, None))
         assert made
         self.nook = self.user / words.NAME
-        self.door = self.nook / "Screenshots For Sorting"
+        self.door = self.nook / words.DOOR
         if self.open_door:
             from harness import door                      # not on main: imported here, so A1 can run
             door.make()

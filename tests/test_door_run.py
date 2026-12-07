@@ -32,7 +32,7 @@ class TestWholeRun(DoorWorld):
         with redirect_stdout(said):
             run.propose("rick", 10, zippy_model="zippy", review=True)
         out = said.getvalue()
-        self.assertIn("Reading " + home_words.NAME + "'s folder Screenshots For Sorting", out)
+        self.assertIn("Reading " + home_words.NAME + "'s folder " + home_words.DOOR, out)
         self.assertIn(review_write.SAVED + "3 screenshot(s)", out)
         self.assertFalse((self.code / "demo").exists())
         review = json.loads(records.review_to_read().read_text(encoding="utf-8"))

@@ -56,8 +56,8 @@ document.getElementById("spec-next").onclick = function () { show("s-need"); if 
 
 // ---- How it works: the longer explanations live here ----
 var WALK = [
-  { t: "Screenshots go to one folder", b: "Take them like you always do. Once you send them to Screenshots For Sorting, in My Monster Den, Rick looks there and nowhere else on your computer.",
-    a: function () { return '<div class="folder">Screenshots<br>For Sorting</div>'; } },
+  { t: "Files go to one folder", b: "Take screenshots like you always do. Once you send them to Files For Sorting, in My Monster Den, Rick looks there and nowhere else on your computer. Today he reads pictures (PNG and JPG); other files are in development.",
+    a: function () { return '<div class="folder">Files<br>For Sorting</div>'; } },
   { t: "Rick looks when you start Shyft", b: "On this computer, Rick guesses what each new screenshot is for. Nothing moves yet. In development: every Sunday night, once you trust Shyft (trust ladder, step 4).",
     a: function () { return buddy("pip", 64, "idle", "open"); } },
   { t: "Meet Zippy, Rick and Bloop", b: "Zippy (blue) locks private ones and stops reading. Rick suggests what to do with each screenshot. Bloop (yellow) asks for your approval when Rick isn't sure.",

@@ -177,7 +177,7 @@ class TestHome(DoorWorld):                                                 # A7
 
     def test_a_folder_with_only_something_named_like_the_door_is_not_ours(self):
         stranger = self.user / "stranger"
-        (stranger / "Screenshots For Sorting").mkdir(parents=True)
+        (stranger / words.DOOR).mkdir(parents=True)
         (stranger / "To Be Deleted").mkdir()
         self.assertFalse(home_rules._ours(stranger))
 
@@ -211,7 +211,7 @@ class TestDoorCommand(World):                                              # A11
         from harness import door
         home.make(user=self.user, check=NO_SIGN)
         made, lines = door.make()
-        place = self.user / words.NAME / "Screenshots For Sorting"
+        place = self.user / words.NAME / words.DOOR
         self.assertTrue(made and place.is_dir())
         text = "\n".join(lines)
         self.assertIn(str(place), text)
@@ -224,3 +224,18 @@ class TestDoorCommand(World):                                              # A11
         self.assertEqual(sorted(p.name for p in (self.user / words.NAME).iterdir()), before)
         with mock.patch("builtins.print"):
             self.assertEqual(home_cli.main(["door"]), 0)
+
+    def test_files_for_sorting_says_pictures_and_points_out_the_old_folder(self):   # S43b (team ruling, Dec 6)
+        from harness import door
+        home.make(user=self.user, check=NO_SIGN)
+        made, lines = door.make()
+        self.assertEqual(words.DOOR, "Files For Sorting")
+        self.assertIn(door.PICTURES, lines)
+        self.assertNotIn(door.OLD_LEFT, lines)                       # no old folder: nothing to point out
+        old = self.user / words.NAME / words.OLD_DOOR
+        old.mkdir()
+        (old / "keep.png").write_bytes(PNG)
+        made, lines = door.make()
+        self.assertIn(door.OLD_LEFT, lines)
+        self.assertEqual([p.name for p in old.iterdir()], ["keep.png"])   # never moved or emptied
+        self.assertTrue((self.user / words.NAME / words.DOOR).is_dir())
