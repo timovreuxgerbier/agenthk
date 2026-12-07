@@ -11,7 +11,7 @@ var NEED = [
   { id: "zippy",  name: "Zippy's model",  what: "gemma4:e4b-it-q4_K_M · spots private screenshots" },
   { id: "rick",   name: "Rick's model",   what: "gemma4:e2b-it-q4_K_M · suggests what to do" }
 ];
-var have = {}, pct = {}, busy = false, timers = [], liveNote = "";
+var have = {}, pct = {}, busy = false, timers = [], liveNote = "", cloudFix = "";   // cloudFix: the cloud lock's own words
 function later(fn, ms) { timers.push(setTimeout(fn, ms)); }   // every timer is tracked so it can be stopped
 
 // ---- PROTOTYPE ----
@@ -30,7 +30,7 @@ function setScenario(name) {
 var LIVE_WORDS = {   // our own markup only; every state has words, never colour alone
   notrunning: "<span class='miss'>Not running</span>",
   old: "<span class='miss'>Too old for Shyft</span>",
-  cloudon: "<span class='miss'>Cloud is on</span>",
+  cloudon: "<span class='alarm'>Cloud is on</span>",   // the one red state (refusal.js): Shyft refuses to run
   missing: "<span class='miss'>Not downloaded yet</span>",
   cantcheck: "<span class='wait'>Can't check until Ollama is running</span>",   // Sphinx, Dec 4: no claim either way
   wrong: "<span class='miss'>Different build</span>",
@@ -41,7 +41,7 @@ function liveCheck() {
   NEED.forEach(function (n) { have[n.id] = "checking"; }); renderNeeds();
   liveGet("/api/status", function (s, why) {
     if (!s) { liveNote = "Couldn't reach Shyft's helper (" + why + "). Is its window still open?"; NEED.forEach(function (n) { have[n.id] = "unknown"; }); return renderNeeds(); }
-    var o = s.ollama, notes = [];
+    var o = s.ollama, notes = []; cloudFix = o.cloud_fix || "";
     // Ready only if a run would really start: running, able to report its cloud, and the cloud off
     // (Shyft's cloud lock refuses every run otherwise).
     have.ollama = !o.running ? "notrunning" : o.cloud === "too_old" ? "old" : o.cloud === "on" ? "cloudon" : "ready";
@@ -53,7 +53,6 @@ function liveCheck() {
     if (have.ollama === "notrunning")   // in the app, the launcher starts Ollama with its cloud off: opening it by hand skips that
       notes.push(window.LIVE ? "Close Shyft and open it again. Shyft starts Ollama for you." : "Open Ollama (the llama icon), then check again.");
     if (have.ollama === "old") notes.push("This Ollama can't say whether its cloud is off, and Shyft checks that before every run. Update it from ollama.com/download.");
-    if (have.ollama === "cloudon") notes.push("Ollama's cloud is on, so Shyft would refuse to run. " + o.cloud_fix);
     if (have.zippy === "wrong" || have.rick === "wrong") notes.push("A model here isn't the build Shyft was measured with. Please tell the Shyft team.");
     var c = s.computer, r = s.requirements;
     notes.push("This computer: " + (c.memory_gb == null ? "memory couldn't be checked" : c.memory_gb + " GB memory") + ", " +
@@ -92,6 +91,10 @@ function renderNeeds() {
     var downloading = have.zippy === "downloading" || have.rick === "downloading";
     main.textContent = allReady() ? "Continue" : downloading ? "Downloading…" : canDownload() ? "Download what's missing" : "Check again";
     main.disabled = downloading;
+    var red = document.getElementById("need-alarm"); if (red) red.parentNode.removeChild(red);
+    if (have.ollama === "cloudon") {   // the cloud refusal, in red, above the calm notes (refusal.js)
+      red = refusalBox(main.textContent, cloudFix); red.id = "need-alarm"; help.parentNode.insertBefore(red, help);
+    }
     help.textContent = liveNote;
     document.getElementById("need-note").textContent = "";
     liveNookRow(list);   // Bloop's note: the Nook, as a fourth row (live_note.js). It never blocks Continue.
